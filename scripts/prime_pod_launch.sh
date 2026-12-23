@@ -8,11 +8,11 @@
 #   curl -fsSL https://raw.githubusercontent.com/theabhinav0231/Evidence-Grounded-Privileged-Distillation/main/scripts/prime_pod_launch.sh | bash
 #
 # Override defaults via env vars:
-#   STEPS=150            # total step index (default 150 -> runs steps 50..149 = 100 new steps)
+#   STEPS=100            # total step index (default 100 -> runs steps 50..99 = 50 new steps)
 #   START_STEP=50        # resume index (default 50, resuming from step_0049)
 #   RESUME_FROM_HF="abhinav0231/opssmith-eg-qwen3-4b-egpd-v2"
-#   HF_REPO="abhinav0231/opssmith-eg-qwen3-4b-egpd-v2-150s"
-#   WANDB_NAME="egpd_v2_t8b_s50_to_s150_prime"
+#   HF_REPO="abhinav0231/opssmith-eg-qwen3-4b-egpd-v2-100s"
+#   WANDB_NAME="egpd_v2_t8b_s50_to_s100_prime"
 #   MODE="egpd"          # egpd | gspo | opsd
 
 set -euo pipefail
@@ -21,12 +21,12 @@ REPO_URL="${REPO_URL:-https://github.com/theabhinav0231/Evidence-Grounded-Privil
 WORKDIR="${WORKDIR:-$HOME/opssmith-eg}"
 MODE="${MODE:-egpd}"
 START_STEP="${START_STEP:-50}"
-STEPS="${STEPS:-150}"
+STEPS="${STEPS:-100}"
 LR="${LR:-1.0e-5}"
 LAMBDA_INIT="${LAMBDA_INIT:-0.25}"
 LAMBDA_FLOOR="${LAMBDA_FLOOR:-0.15}"
 RESUME_FROM_HF="${RESUME_FROM_HF:-abhinav0231/opssmith-eg-qwen3-4b-egpd-v2}"
-HF_REPO="${HF_REPO:-abhinav0231/opssmith-eg-qwen3-4b-egpd-v2-150s}"
+HF_REPO="${HF_REPO:-abhinav0231/opssmith-eg-qwen3-4b-egpd-v2-100s}"
 WANDB_NAME="${WANDB_NAME:-egpd_v2_t8b_s${START_STEP}_to_s${STEPS}_prime}"
 SEED="${SEED:-42}"
 WORKERS="${WORKERS:-32}"
