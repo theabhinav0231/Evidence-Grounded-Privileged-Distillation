@@ -45,7 +45,6 @@ if str(ROOT_DIR) not in sys.path:
 from evidence_env import EvidenceTracker, TurnRecord, load_evidence_graph
 from scripts.gate0_eval import SYSTEM_PROMPT_BASE, _DONE_RE, extract_bash_command, strip_thinking
 from trainer.config import TrainConfig
-from trainer.modal_sandbox import ModalSandboxManager
 from trainer.train import init_wandb, load_task_dirs, log_wandb_step, train_step_on_trajectories
 from trainer.trajectory import RolloutTrajectory, TokenTurn, save_trajectories_jsonl
 
@@ -232,7 +231,8 @@ def main() -> None:
     parser.add_argument("--max-new-tokens", type=int, default=2048)
     parser.add_argument("--max-new-tokens-turn0", type=int, default=4096)
     parser.add_argument("--gpu-mem-util", type=float, default=0.0, help="0.0 = auto (0.88 on >=64GB GPU, 0.78 on <64GB)")
-    parser.add_argument("--rollout-workers", type=int, default=32, help="Parallel Modal sandbox workers")
+    parser.add_argument("--sandbox-backend", choices=["modal", "docker"], default="modal", help="Rollout container backend (use 'docker' on Prime GPU pods for $0 sandbox cost)")
+    parser.add_argument("--rollout-workers", type=int, default=32, help="Parallel rollout sandbox workers")
     parser.add_argument("--no-grad-ckpt", action="store_true", help="Disable grad checkpointing (only for >=80GB VRAM)")
     parser.add_argument("--lora-r", type=int, default=16)
     parser.add_argument("--lr", type=float, default=1.5e-5)
@@ -328,8 +328,17 @@ def main() -> None:
         flush=True,
     )
 
-    # 1. Initialize Modal Sandbox manager
-    sandbox_mgr = ModalSandboxManager(app_name="opssmith-eg-sandboxes")
+    # 1. Initialize rollout sandbox manager (local Docker on GPU pods, or Modal Sandboxes)
+    if args.sandbox_backend == "docker":
+        from trainer.docker_sandbox import LocalDockerSandboxManager
+
+        sandbox_mgr: Any = LocalDockerSandboxManager()
+        print("[init] Using LocalDockerSandboxManager (local Docker, $0 cloud sandbox cost)", flush=True)
+    else:
+        from trainer.modal_sandbox import ModalSandboxManager
+
+        sandbox_mgr = ModalSandboxManager(app_name="opssmith-eg-sandboxes")
+        print("[init] Using ModalSandboxManager (cloud Modal Sandboxes)", flush=True)
 
     # 2. Initialize vLLM (with sleep mode + LoRA hot-reload)
     os.environ.setdefault("VLLM_USE_FLASHINFER_SAMPLER", "0")
