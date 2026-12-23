@@ -52,10 +52,10 @@ fi
 echo "=== [1/6] Checking GPU & Local Docker ==="
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 
-if ! command -v docker >/dev/null 2>&1; then
-  echo "Docker CLI not found; installing docker.io..."
+if ! command -v docker >/dev/null 2>&1 || ! command -v gcc >/dev/null 2>&1; then
+  echo "Installing system packages (docker.io, build-essential, git, curl)..."
   export DEBIAN_FRONTEND=noninteractive
-  apt-get update -qq && apt-get install -y -qq docker.io git curl >/dev/null
+  apt-get update -qq && apt-get install -y -qq docker.io build-essential git curl >/dev/null
 fi
 
 if ! docker info >/dev/null 2>&1; then
