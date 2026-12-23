@@ -95,7 +95,6 @@ if ! python3 -c "import vllm" >/dev/null 2>&1; then
   python3 -m pip install -q "vllm>=0.8.5"
 fi
 python3 -m pip install -q \
-  "transformers>=4.51.0,<5.0.0" \
   "accelerate>=1.5.0" \
   "peft>=0.15.0" \
   "safetensors>=0.4.5" \
