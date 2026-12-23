@@ -1,0 +1,27 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "opssmith-eg"
+version = "0.1.0"
+description = "OpsSmith-EG: 300-task containerized multi-turn Linux/SRE debugging benchmark with deterministic evidence-graph process metrics and clean-room double-restart verifiers."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [
+    { name = "Abhinav" }
+]
+keywords = ["rl", "verifiers", "prime-rl", "sre", "linux", "multi-turn", "dense-rewards", "opssmith-eg"]
+dependencies = [
+    "verifiers>=0.5.0",
+    "datasets>=2.18.0",
+    "pyyaml>=6.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/theabhinav0231/Evidence-Grounded-Privileged-Distillation"
+Dataset = "https://huggingface.co/datasets/abhinav0231/opssmith-eg"
+
+[tool.hatch.build.targets.wheel]
+packages = ["opssmith_eg"]
