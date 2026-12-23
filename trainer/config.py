@@ -81,6 +81,8 @@ class TrainConfig:
     seed: int = 42
     wandb_project: str = "opssmith-eg"
     wandb_run_name: str | None = None
+    wandb_run_id: str | None = None     # Existing W&B run ID to resume/continue the same graph
+    wandb_resume: str | None = None     # "allow", "must", "auto", or None
     wandb_mode: str = "auto"            # "online", "offline", "disabled", or "auto"
 
 

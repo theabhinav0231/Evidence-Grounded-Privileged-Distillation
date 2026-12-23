@@ -12,7 +12,9 @@
 #   START_STEP=50        # resume index (default 50, resuming from step_0049)
 #   RESUME_FROM_HF="abhinav0231/opssmith-eg-qwen3-4b-egpd-v2"
 #   HF_REPO="abhinav0231/opssmith-eg-qwen3-4b-egpd-v2-100s"
-#   WANDB_NAME="egpd_v2_t8b_s50_to_s100_prime"
+#   WANDB_ID="injdp41z"  # continues the original Stage-1 W&B graph from s49 (set "" for a new run)
+#   WANDB_NAME="egpd_v2_t8b_60steps_fresh_s42"
+#   WANDB_BASE_URL="https://api.forge.coreweave.com"
 #   MODE="egpd"          # egpd | gspo | opsd
 
 set -euo pipefail
@@ -22,12 +24,15 @@ WORKDIR="${WORKDIR:-$HOME/opssmith-eg}"
 MODE="${MODE:-egpd}"
 START_STEP="${START_STEP:-50}"
 STEPS="${STEPS:-100}"
-LR="${LR:-1.0e-5}"
-LAMBDA_INIT="${LAMBDA_INIT:-0.25}"
+LR="${LR:-1.5e-5}"
+LAMBDA_INIT="${LAMBDA_INIT:-0.30}"
 LAMBDA_FLOOR="${LAMBDA_FLOOR:-0.15}"
 RESUME_FROM_HF="${RESUME_FROM_HF:-abhinav0231/opssmith-eg-qwen3-4b-egpd-v2}"
 HF_REPO="${HF_REPO:-abhinav0231/opssmith-eg-qwen3-4b-egpd-v2-100s}"
-WANDB_NAME="${WANDB_NAME:-egpd_v2_t8b_s${START_STEP}_to_s${STEPS}_prime}"
+WANDB_ID="${WANDB_ID:-injdp41z}"
+WANDB_RESUME="${WANDB_RESUME:-allow}"
+WANDB_NAME="${WANDB_NAME:-egpd_v2_t8b_60steps_fresh_s42}"
+WANDB_BASE_URL="${WANDB_BASE_URL:-https://api.forge.coreweave.com}"
 SEED="${SEED:-42}"
 WORKERS="${WORKERS:-32}"
 
@@ -47,6 +52,7 @@ fi
 cd "$WORKDIR"
 
 echo "=== [3/5] Installing Python dependencies & editable repo package ==="
+export PIP_BREAK_SYSTEM_PACKAGES=1
 python3 -m pip install -q --upgrade pip
 python3 -m pip install -q \
   "vllm>=0.8.5" \
@@ -74,6 +80,7 @@ export VLLM_ALLOW_LONG_MAX_MODEL_LEN="1"
 export VLLM_USE_FLASHINFER_SAMPLER="0"
 export TOKENIZERS_PARALLELISM="false"
 export PYTHONUNBUFFERED="1"
+export WANDB_BASE_URL="$WANDB_BASE_URL"
 
 CMD=(
   python3 -u scripts/colab_train_runner.py
@@ -111,6 +118,9 @@ CMD=(
   --seed "$SEED"
 )
 
+if [ -n "$WANDB_ID" ]; then
+  CMD+=(--wandb-id "$WANDB_ID" --wandb-resume "$WANDB_RESUME")
+fi
 if [ -n "$RESUME_FROM_HF" ]; then
   CMD+=(--resume-from-hf "$RESUME_FROM_HF")
 fi

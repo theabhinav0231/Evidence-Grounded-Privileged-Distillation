@@ -526,14 +526,30 @@ def init_wandb(cfg: TrainConfig) -> Any:
         mode = "online" if has_key else "offline"
 
     run_name = cfg.wandb_run_name or f"{cfg.mode}_{Path(cfg.output_dir).name}"
-    run = wandb.init(
-        project=cfg.wandb_project,
-        name=run_name,
-        mode=mode,
-        dir=str(Path(cfg.output_dir)),
-        config=asdict(cfg),
+    init_kwargs: dict[str, Any] = {
+        "project": cfg.wandb_project,
+        "name": run_name,
+        "mode": mode,
+        "dir": str(Path(cfg.output_dir)),
+    }
+    resuming = bool(cfg.wandb_run_id)
+    if resuming:
+        init_kwargs["id"] = cfg.wandb_run_id
+        init_kwargs["resume"] = cfg.wandb_resume or "allow"
+    else:
+        init_kwargs["config"] = asdict(cfg)
+
+    run = wandb.init(**init_kwargs)
+    if resuming and run is not None:
+        try:
+            run.config.update(asdict(cfg), allow_val_change=True)
+        except Exception as exc:
+            print(f"[wandb] Warning: could not update config on resumed run: {exc}", flush=True)
+    print(
+        f"[wandb] initialized (mode={mode}, project={cfg.wandb_project}, "
+        f"run={run_name}, id={getattr(run, 'id', None)}, resume={init_kwargs.get('resume')})",
+        flush=True,
     )
-    print(f"[wandb] initialized (mode={mode}, project={cfg.wandb_project}, run={run_name})", flush=True)
     return run
 
 

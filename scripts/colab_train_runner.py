@@ -253,6 +253,8 @@ def main() -> None:
     parser.add_argument("--output-dir", default="")
     parser.add_argument("--wandb-project", default="opssmith-eg")
     parser.add_argument("--wandb-name", default="")
+    parser.add_argument("--wandb-id", default="", help="Existing W&B run ID to continue logging on the same graph")
+    parser.add_argument("--wandb-resume", choices=["", "allow", "must", "auto"], default="", help="W&B resume mode when --wandb-id is set")
     parser.add_argument("--hf-repo", default="", help="e.g. abhinav0231/opssmith-eg-qwen3-4b-egpd")
     parser.add_argument("--resume-from-hf", default="", help="Optional HF repo ID to download latest LoRA adapter from")
     parser.add_argument("--resume-revision", default="", help="Optional HF git commit/branch revision for --resume-from-hf")
@@ -300,6 +302,8 @@ def main() -> None:
         output_dir=out_dir_str,
         wandb_project=args.wandb_project,
         wandb_run_name=run_name,
+        wandb_run_id=args.wandb_id or None,
+        wandb_resume=(args.wandb_resume or ("allow" if args.wandb_id else None)),
         wandb_mode="auto",
         seed=args.seed,
     )
@@ -440,6 +444,14 @@ def main() -> None:
             raise RuntimeError(f"[resume] Missing adapter_model.safetensors in {dl_dir} from {args.resume_from_hf}")
         set_peft_model_state_dict(model, load_file(str(st_path)))
         has_adapter = True
+        dl_metrics = Path(dl_dir) / "metrics.jsonl"
+        if dl_metrics.exists():
+            if not log_path.exists():
+                log_path.write_text(dl_metrics.read_text(encoding="utf-8"), encoding="utf-8")
+            try:
+                dl_metrics.unlink()
+            except OSError:
+                pass
         print(f"[resume] Loaded LoRA weights from {st_path}; resuming at step {args.start_step}", flush=True)
 
     # Advance RNG deterministically to start_step when resuming
