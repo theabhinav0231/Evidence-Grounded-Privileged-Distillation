@@ -1,0 +1,8 @@
+[service]
+name = "orders-api"
+
+[db]
+path = "/var/lib/app/orders.db"
+
+[api]
+cache_ttl_sec = 5

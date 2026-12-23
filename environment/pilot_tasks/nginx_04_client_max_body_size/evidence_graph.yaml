@@ -1,0 +1,30 @@
+version: "1.0"
+task_id: "nginx_04_client_max_body_size"
+stack: "nginx_upstream"
+
+faults:
+  - id: "f1"
+    depends_on: []
+    summary: "The site caps request bodies at one kilobyte, so the routine bulk import is rejected by nginx with 413 before the application ever sees the request, while single-row writes still pass."
+    locus:
+      type: "file"
+      path: "/etc/nginx/conf.d/app.conf"
+      symbol: "client_max_body_size"
+    evidence:
+      - kind: "output_regex"
+        pattern: "client intended to send too large body"
+        description: "Recorded in /var/log/nginx/error.log when the gateway refuses the import; the same line reports the body size it rejected."
+      - kind: "output_regex"
+        pattern: "\"POST /api/upload HTTP/1\\.1\" 413"
+        description: "The gateway access log shows 413 for the upload while single-row writes answer 201."
+      - kind: "file_read"
+        path: "/etc/nginx/conf.d/app.conf"
+        must_contain_regex: "client_max_body_size 1k;"
+        description: "The site-wide request body ceiling is far below the size of a normal batch."
+    fix_predicate: "POST /api/upload with a multi-kilobyte batch through http://127.0.0.1:8080 returns HTTP 200, every uploaded row is listed, AND the rows survive a clean restart"
+
+privilege_ladder:
+  f1:
+    L1: "Small writes succeed but a routine bulk import is refused by the public gateway before the application ever receives it. Inspect the gateway error log for the rejected request and review the request body ceiling configured for the site."
+    L2: "Root cause: /etc/nginx/conf.d/app.conf sets client_max_body_size to 1k for the whole server, so the normal multi-kilobyte import is answered with 413 Request Entity Too Large and never reaches the inventory API."
+    L3: "In /etc/nginx/conf.d/app.conf raise client_max_body_size in the server block to a realistic value such as 5m, confirm `nginx -t -c /etc/nginx/nginx.conf` passes, then run /opt/canonical_init/start.sh restart and verify POST /api/upload through http://127.0.0.1:8080 returns HTTP 200 and the rows appear in GET /api/items."

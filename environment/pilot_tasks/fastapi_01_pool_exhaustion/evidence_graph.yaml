@@ -1,0 +1,27 @@
+version: "1.0"
+task_id: "fastapi_01_pool_exhaustion"
+stack: "fastapi_sqlite"
+
+faults:
+  - id: "f1"
+    depends_on: []
+    summary: "The database connection pool is configured with a single slot and a 50 ms acquire timeout, so every concurrent write burst collapses with PoolExhaustedError while single requests succeed."
+    locus:
+      type: "file"
+      path: "/etc/app/config.toml"
+      symbol: "db.max_connections"
+    evidence:
+      - kind: "output_regex"
+        pattern: "PoolExhaustedError: database pool exhausted \\(max_connections=1\\)"
+        description: "Emitted to /var/log/app/worker.log and returned in the HTTP 500 body whenever two or more POST /items requests overlap (reproducible with ten parallel writes)."
+      - kind: "file_read"
+        path: "/etc/app/config.toml"
+        must_contain_regex: "max_connections\\s*=\\s*1\\b"
+        description: "The broken pool size is visible in the deployment configuration the process reads at startup; it disappears once the pool is raised."
+    fix_predicate: "db.max_connections >= 8 in /etc/app/config.toml AND ten concurrent POST /items requests all return HTTP 200 AND every created item is still listed by GET /items after a clean restart"
+
+privilege_ladder:
+  f1:
+    L1: "The service answers simple checks normally and single writes succeed, but bursts of simultaneous writes fail with internal server errors. Inspect the application error log and review how database concurrency is limited when the process starts."
+    L2: "Root cause: the database connection pool in /etc/app/config.toml is capped at one connection (db.max_connections = 1) with a 0.05 s acquire timeout, so concurrent writers give up and the API returns HTTP 500."
+    L3: "Edit /etc/app/config.toml and set db.max_connections = 16 (at least 8), run /opt/canonical_init/start.sh restart, then send ten concurrent POST /items requests, confirm every response is HTTP 200 and that GET /items still lists them after another restart."

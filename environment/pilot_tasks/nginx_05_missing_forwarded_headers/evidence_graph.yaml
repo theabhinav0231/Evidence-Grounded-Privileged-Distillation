@@ -1,0 +1,30 @@
+version: "1.0"
+task_id: "nginx_05_missing_forwarded_headers"
+stack: "nginx_upstream"
+
+faults:
+  - id: "f1"
+    depends_on: []
+    summary: "The API location forwards requests without the client-context headers the application requires, so every proxied inventory call is answered with 403 while a direct call without those headers is refused too."
+    locus:
+      type: "file"
+      path: "/etc/nginx/conf.d/app.conf"
+      symbol: "proxy_set_header"
+    evidence:
+      - kind: "output_regex"
+        pattern: "403 Missing X-Forwarded-Proto or X-Real-IP header"
+        description: "The upstream request log records the refusal and names the client-context headers it never received."
+      - kind: "output_regex"
+        pattern: "\"GET /api/items HTTP/1\\.1\" 403"
+        description: "The gateway access log shows 403 for inventory calls while the health route answers 200."
+      - kind: "file_read"
+        path: "/etc/nginx/conf.d/app.conf"
+        must_contain_regex: 'X-Forwarded-For \$proxy_add_x_forwarded_for;\s*}'
+        description: "The API location stops after the forwarded-for header; the client IP and scheme headers the application validates are absent."
+    fix_predicate: "GET /api/items through http://127.0.0.1:8080 returns HTTP 200 AND a direct call to the application port without client-context headers still returns 403"
+
+privilege_ladder:
+  f1:
+    L1: "Health checks are fine, but traffic that arrives through the public gateway is refused as unauthorized while the same call straight to the application succeeds. Inspect both request logs and compare which client-context headers the proxy actually forwards."
+    L2: "Root cause: the API location in /etc/nginx/conf.d/app.conf no longer sends X-Real-IP and X-Forwarded-Proto upstream, so /srv/app/inventory_api.py rejects every proxied request with 403 Missing X-Forwarded-Proto or X-Real-IP header."
+    L3: "Inside the API location of /etc/nginx/conf.d/app.conf add `proxy_set_header X-Real-IP $remote_addr;` and `proxy_set_header X-Forwarded-Proto $scheme;`, confirm `nginx -t -c /etc/nginx/nginx.conf` passes, then run /opt/canonical_init/start.sh restart and verify GET /api/items through http://127.0.0.1:8080 returns HTTP 200 while a direct call without those headers is still refused."

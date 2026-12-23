@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opssmith-egpd"
+version = "0.2.0"
+description = "OpsSmith-EG 300-Task SRE RL Benchmark and Evidence-Grounded Privileged Distillation (EGPD)"
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.10"
+dependencies = [
+    "pyyaml>=6.0",
+    "datasets>=2.18.0",
+    "huggingface_hub>=0.23.0",
+]
+
+[project.optional-dependencies]
+train = [
+    "torch>=2.4.0",
+    "transformers>=4.48.0",
+    "peft>=0.14.0",
+    "vllm>=0.7.0",
+    "wandb>=0.18.0",
+    "modal>=0.73.0",
+]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.setuptools]
+packages = ["trainer", "evidence_env", "generator", "generator.stacks"]
+
+[tool.setuptools.package-dir]
+trainer = "trainer"
+evidence_env = "environment/evidence_env"
+generator = "environment/generator"
+"generator.stacks" = "environment/generator/stacks"

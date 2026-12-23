@@ -1,0 +1,17 @@
+:root {
+  --brand-color: #1f6feb;
+  --paper: #f8f9fb;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  font-family: system-ui, sans-serif;
+}
+
+.card {
+  margin: 4rem auto;
+  max-width: 40rem;
+  padding: 2rem;
+  border-left: 0.25rem solid var(--brand-color);
+}

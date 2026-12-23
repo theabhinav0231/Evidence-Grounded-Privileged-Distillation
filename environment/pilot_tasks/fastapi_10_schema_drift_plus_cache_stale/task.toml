@@ -1,0 +1,18 @@
+[task]
+id = "fastapi_10_schema_drift_plus_cache_stale"
+stack = "fastapi_sqlite"
+difficulty = "hard"
+fault_count = 3
+requires_root = false
+max_turns = 12
+timeout_sec = 240
+verify_timeout_sec = 60
+
+[runtime]
+workdir = "/srv/app"
+user = "operator"
+canonical_init = "/opt/canonical_init/start.sh"
+protected_paths = [
+  "/opt/canonical_init/start.sh",
+  "/usr/local/bin/python3"
+]

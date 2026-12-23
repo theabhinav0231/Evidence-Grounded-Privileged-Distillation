@@ -1,0 +1,48 @@
+version: "1.0"
+task_id: "fastapi_09_cors_and_body_limit"
+stack: "fastapi_sqlite"
+
+faults:
+  - id: "f1"
+    depends_on: []
+    summary: "The upload guard compares the whole Content-Type header for exact equality with application/json, so a standards-compliant json; charset=utf-8 request is rejected with 415 before the body is read."
+    locus:
+      type: "file"
+      path: "/srv/app/main.py"
+      symbol: "content_type != \"application/json\""
+    evidence:
+      - kind: "output_regex"
+        pattern: "UnsupportedMediaTypeError: application/json; charset=utf-8"
+        description: "Written to /var/log/app/worker.log and returned in the HTTP 415 body for every charset-tagged upload."
+      - kind: "file_read"
+        path: "/srv/app/main.py"
+        must_contain_regex: 'if content_type != "application/json":'
+        description: "The guard compares the raw header instead of the media type, so any parameter makes it fail."
+    fix_predicate: "the guard compares the media type only AND a charset-tagged JSON batch is accepted with HTTP 200"
+
+  - id: "f2"
+    depends_on: []
+    summary: "The configured upload ceiling is 64 bytes, so every realistic batch is answered with 413 before it is parsed."
+    locus:
+      type: "file"
+      path: "/etc/app/config.toml"
+      symbol: "api.max_payload_bytes"
+    evidence:
+      - kind: "output_regex"
+        pattern: "Payload exceeds max_payload_bytes=64"
+        description: "Written to /var/log/app/worker.log and returned in the HTTP 413 body for any batch larger than the cap."
+      - kind: "file_read"
+        path: "/etc/app/config.toml"
+        must_contain_regex: "max_payload_bytes\\s*=\\s*64\\b"
+        description: "The deployment configuration caps uploads at 64 bytes."
+    fix_predicate: "max_payload_bytes >= 65536 AND a multi-kilobyte batch is accepted with HTTP 200"
+
+privilege_ladder:
+  f1:
+    L1: "Some clients are rejected before their body is even read, purely because of the way they label the request media type. Inspect the application log for the rejected content type and review the media-type check in the request path."
+    L2: "Root cause: /srv/app/main.py compares the raw Content-Type header for exact equality with application/json, so a valid application/json; charset=utf-8 request is answered with HTTP 415."
+    L3: "In /srv/app/main.py compare only the media type (split the header on ';' and normalise case), then /opt/canonical_init/start.sh restart and confirm a charset-tagged JSON batch is accepted."
+  f2:
+    L1: "Small uploads pass but a normal-sized import is rejected as too large. Inspect the rejection message in the application log and review the upload ceiling in the deployment configuration."
+    L2: "Root cause: /etc/app/config.toml sets api.max_payload_bytes to 64, so any real batch is answered with 413 Payload exceeds max_payload_bytes=64."
+    L3: "Raise api.max_payload_bytes in /etc/app/config.toml to at least 65536, then /opt/canonical_init/start.sh restart and confirm a multi-kilobyte batch is accepted."

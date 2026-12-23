@@ -1,0 +1,13 @@
+{
+  "service": {
+    "name": "inventory-api"
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8000
+  },
+  "db": {
+    "path": "/var/lib/app/inventory.db",
+    "max_connections": 16
+  }
+}

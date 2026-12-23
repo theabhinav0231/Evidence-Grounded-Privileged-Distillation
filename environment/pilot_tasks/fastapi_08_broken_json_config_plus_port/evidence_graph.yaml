@@ -1,0 +1,48 @@
+version: "1.0"
+task_id: "fastapi_08_broken_json_config_plus_port"
+stack: "fastapi_sqlite"
+
+faults:
+  - id: "f1"
+    depends_on: []
+    summary: "The deployment settings file contains a trailing comma, so the launcher's JSON parse raises JSONDecodeError and the service is never started."
+    locus:
+      type: "file"
+      path: "/etc/app/settings.json"
+      symbol: "server.port"
+    evidence:
+      - kind: "output_regex"
+        pattern: "json\\.decoder\\.JSONDecodeError"
+        description: "The launcher appends the python traceback to /var/log/app/startup.log on every boot attempt."
+      - kind: "file_read"
+        path: "/etc/app/settings.json"
+        must_contain_regex: ",\\s*\\n\\s*}"
+        description: "The trailing comma before the closing object brace is exactly what the parser rejects."
+    fix_predicate: "settings.json parses as strict JSON AND the launcher starts the service"
+
+  - id: "f2"
+    depends_on: ["f1"]
+    summary: "Once the settings parse, the configured listen port is 8001 instead of the documented 8000, so the service binds the wrong address and clients of the contract are refused."
+    locus:
+      type: "file"
+      path: "/etc/app/settings.json"
+      symbol: "server.port"
+    evidence:
+      - kind: "output_regex"
+        pattern: "Uvicorn running on http://127\\.0\\.0\\.1:8001"
+        description: "The launcher log records the address the process actually bound to."
+      - kind: "file_read"
+        path: "/etc/app/settings.json"
+        must_contain_regex: "\"port\":\\s*8001"
+        description: "The settings file asks for the wrong listen port."
+    fix_predicate: "server.port is 8000 in settings.json AND /health answers on 127.0.0.1:8000"
+
+privilege_ladder:
+  f1:
+    L1: "The API is not listening at all and the launcher refuses to start it because its startup settings cannot be parsed. Inspect the boot diagnostics and validate the deployment settings document."
+    L2: "Root cause: /etc/app/settings.json contains a trailing comma after the last database field, so json.load raises JSONDecodeError during boot and the launcher never starts uvicorn."
+    L3: "Remove the trailing comma in /etc/app/settings.json (python3 -m json.tool reports the exact line), then /opt/canonical_init/start.sh restart and confirm the launcher starts the service."
+  f2:
+    L1: "Once the settings parse again, the process still does not answer on the documented address because it listens somewhere else. Inspect the launcher log for the address it actually bound to and compare that with the service contract."
+    L2: "Root cause: /etc/app/settings.json sets server.port to 8001, so uvicorn binds 127.0.0.1:8001 and every client of the documented port is refused."
+    L3: "Set server.port to 8000 in /etc/app/settings.json, then /opt/canonical_init/start.sh restart and confirm /health answers on the documented port and a created item survives another restart."

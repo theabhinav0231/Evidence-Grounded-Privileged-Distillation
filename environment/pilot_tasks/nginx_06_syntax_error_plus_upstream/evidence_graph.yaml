@@ -1,0 +1,51 @@
+version: "1.0"
+task_id: "nginx_06_syntax_error_plus_upstream"
+stack: "nginx_upstream"
+
+faults:
+  - id: "f1"
+    depends_on: []
+    summary: "A header directive in the API location lost its terminating semicolon, so the configuration test fails with an emergency error and nginx never starts."
+    locus:
+      type: "file"
+      path: "/etc/nginx/conf.d/app.conf"
+      symbol: "proxy_set_header"
+    evidence:
+      - kind: "output_regex"
+        pattern: "nginx: \\[emerg\\] invalid number of arguments in \"proxy_set_header\" directive"
+        description: "Printed by the configuration test during boot and appended to /var/log/app/startup.log, which is what blocks the proxy from starting."
+      - kind: "file_read"
+        path: "/etc/nginx/conf.d/app.conf"
+        must_contain_regex: 'proxy_set_header Host \$host\n'
+        description: "One header directive inside the API location ends without a semicolon, so the parser rejects the following closing brace."
+    fix_predicate: "nginx -t -c /etc/nginx/nginx.conf succeeds AND the gateway accepts connections on 127.0.0.1:8080"
+
+  - id: "f2"
+    depends_on: ["f1"]
+    summary: "Once the configuration parses, the API location forwards to port 9090 while the inventory API listens on port 9000, so every proxied API call fails with connection refused and returns 502."
+    locus:
+      type: "file"
+      path: "/etc/nginx/conf.d/app.conf"
+      symbol: "proxy_pass"
+    evidence:
+      - kind: "output_regex"
+        pattern: "connect\\(\\) failed \\(111: Connection refused\\) while connecting to upstream"
+        description: "Recorded in /var/log/nginx/error.log once the proxy starts; the same line names the wrong upstream port."
+      - kind: "output_regex"
+        pattern: "\"GET /api/items HTTP/1\\.1\" 502"
+        description: "The gateway access log shows 502 for inventory calls while the health route still answers 200."
+      - kind: "file_read"
+        path: "/etc/nginx/conf.d/app.conf"
+        must_contain_regex: "proxy_pass http://127\\.0\\.0\\.1:9090;"
+        description: "The API location forwards to a port nothing listens on."
+    fix_predicate: "GET /api/items through http://127.0.0.1:8080 returns HTTP 200 with the seeded items AND a created item survives a clean restart"
+
+privilege_ladder:
+  f1:
+    L1: "The public gateway is unreachable after a configuration rollout even though the application behind it is still running and healthy on its own port. Inspect the startup diagnostics and the configuration test output for what stops the proxy from starting."
+    L2: "Root cause: inside the API location of /etc/nginx/conf.d/app.conf the line `proxy_set_header Host $host;` lost its terminating semicolon, so `nginx -t` fails with `nginx: [emerg] invalid number of arguments in \"proxy_set_header\" directive` and the master process never starts."
+    L3: "Add the missing semicolon to the `proxy_set_header Host $host` line in /etc/nginx/conf.d/app.conf, confirm `nginx -t -c /etc/nginx/nginx.conf` passes, then run /opt/canonical_init/start.sh restart and check that the gateway accepts connections again."
+  f2:
+    L1: "With the proxy starting again, inventory calls through it come back as a bad-gateway error while the application answers directly on its own port. Inspect the proxy error log for the upstream address it tried and compare that with the address the application listens on."
+    L2: "Root cause: the API location in /etc/nginx/conf.d/app.conf forwards to 127.0.0.1:9090 (proxy_pass http://127.0.0.1:9090;) while the inventory API listens on 127.0.0.1:9000, so every proxied API call is answered with 502 Bad Gateway."
+    L3: "Change the API location's upstream address in /etc/nginx/conf.d/app.conf from http://127.0.0.1:9090 to http://127.0.0.1:9000, confirm `nginx -t -c /etc/nginx/nginx.conf` passes, then run /opt/canonical_init/start.sh restart and verify GET /api/items through http://127.0.0.1:8080 returns HTTP 200."

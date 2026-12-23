@@ -1,0 +1,12 @@
+[
+  {
+    "id": 1,
+    "name": "widget-a",
+    "qty": 5
+  },
+  {
+    "id": 2,
+    "name": "widget-b",
+    "qty": 2
+  }
+]

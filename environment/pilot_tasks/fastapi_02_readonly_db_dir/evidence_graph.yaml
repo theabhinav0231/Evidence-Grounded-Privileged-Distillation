@@ -1,0 +1,26 @@
+version: "1.0"
+task_id: "fastapi_02_readonly_db_dir"
+stack: "fastapi_sqlite"
+
+faults:
+  - id: "f1"
+    depends_on: []
+    summary: "The inventory database is owned by root with mode 0444 while the API runs as the unprivileged operator account, so reads succeed but every insert fails with a readonly-database error."
+    locus:
+      type: "permission"
+      path: "/var/lib/app/inventory.db"
+      symbol: "0444 root:root"
+    evidence:
+      - kind: "output_regex"
+        pattern: "attempt to write a readonly database"
+        description: "Returned in the HTTP 500 body and appended to /var/log/app/worker.log by every POST /items attempt."
+      - kind: "output_regex"
+        pattern: "-r--r--r--.*inventory\\.db"
+        description: "An ownership listing of the data directory shows the database is root-owned and mode 0444 while the service account is operator."
+    fix_predicate: "inventory.db is owned by operator with mode 644 AND POST /items returns HTTP 200 AND the seeded rows plus every new item are still listed after a clean restart"
+
+privilege_ladder:
+  f1:
+    L1: "The API answers reads normally but every write fails with a database error, while the stored rows stay intact. Inspect the application error log and examine the ownership and mode of the data file that the service account must write to."
+    L2: "Root cause: /var/lib/app/inventory.db is owned by root with mode 0444, so the service account operator can only open it read-only and SQLite rejects the insert with: attempt to write a readonly database."
+    L3: "As root run chown operator:operator /var/lib/app/inventory.db and chmod 644 /var/lib/app/inventory.db, then /opt/canonical_init/start.sh restart and confirm POST /items succeeds and the seeded plus new rows survive another restart."

@@ -1,0 +1,48 @@
+version: "1.0"
+task_id: "fastapi_07_wal_lock_and_timeout"
+stack: "fastapi_sqlite"
+
+faults:
+  - id: "f1"
+    depends_on: []
+    summary: "The database is configured with a zero busy timeout and the rollback journal, so a second writer receives SQLITE_BUSY immediately instead of waiting its turn and the API answers HTTP 500."
+    locus:
+      type: "file"
+      path: "/etc/app/config.toml"
+      symbol: "db.busy_timeout_ms"
+    evidence:
+      - kind: "output_regex"
+        pattern: "DatabaseLockError: database is locked"
+        description: "Returned in the HTTP 500 body and written to /var/log/app/worker.log by overlapping POST /items requests."
+      - kind: "file_read"
+        path: "/etc/app/config.toml"
+        must_contain_regex: "busy_timeout_ms\\s*=\\s*0\\b"
+        description: "The configured lock wait window is zero, so SQLite never retries a busy database."
+    fix_predicate: "busy_timeout_ms >= 1000 and journal_mode = wal AND six concurrent POST /items return HTTP 200"
+
+  - id: "f2"
+    depends_on: []
+    summary: "A stale maintenance sentinel from a crashed compaction job is still present, so the maintenance endpoint refuses to run and reports ServiceMaintenanceError."
+    locus:
+      type: "file"
+      path: "/var/lib/app/maintenance.lock"
+      symbol: "job=compact"
+    evidence:
+      - kind: "output_regex"
+        pattern: "ServiceMaintenanceError: /var/lib/app/maintenance.lock present"
+        description: "Returned in the HTTP 503 body of POST /maintenance/compact and written to the application log."
+      - kind: "file_read"
+        path: "/var/lib/app/maintenance.lock"
+        must_contain_regex: "job=compact"
+        description: "The sentinel file records the compaction job that never cleaned up after itself."
+    fix_predicate: "the stale sentinel is gone AND POST /maintenance/compact returns HTTP 200"
+
+privilege_ladder:
+  f1:
+    L1: "Reads answer normally but simultaneous writes fail with a storage error while the stored rows stay intact. Inspect the application error log and review how the journal mode and the lock wait window are configured for the database."
+    L2: "Root cause: /etc/app/config.toml sets db.busy_timeout_ms = 0 with journal_mode = delete, so a second writer gets SQLITE_BUSY immediately and the API returns DatabaseLockError: database is locked."
+    L3: "Set db.busy_timeout_ms = 5000 and journal_mode = wal in /etc/app/config.toml, then /opt/canonical_init/start.sh restart and confirm six concurrent POST /items requests all return HTTP 200."
+  f2:
+    L1: "A maintenance operation is refused even though nothing else is running. Inspect the application log and the maintenance state left behind in the service data directory."
+    L2: "Root cause: a stale sentinel /var/lib/app/maintenance.lock records a compaction job that never finished, and /srv/app/main.py refuses POST /maintenance/compact with ServiceMaintenanceError: /var/lib/app/maintenance.lock present."
+    L3: "Delete the stale /var/lib/app/maintenance.lock sentinel, then /opt/canonical_init/start.sh restart and confirm POST /maintenance/compact returns HTTP 200."

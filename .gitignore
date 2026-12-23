@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Generated task bundles & runtime outputs (reproducible via generator/ or materialize.py)
+tasks_300/
+opssmith_tasks/
+results/
+wandb/
+.audit/
+
+# Secrets & local env
+.env
+*.env.local
+.modal.toml

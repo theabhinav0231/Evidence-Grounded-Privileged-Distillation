@@ -1,0 +1,19 @@
+[task]
+id = "nginx_09_upstream_keepalive_and_http11"
+stack = "nginx_upstream"
+difficulty = "hard"
+fault_count = 2
+requires_root = false
+max_turns = 18
+timeout_sec = 240
+verify_timeout_sec = 60
+
+[runtime]
+workdir = "/srv/app"
+user = "operator"
+canonical_init = "/opt/canonical_init/start.sh"
+protected_paths = [
+  "/opt/canonical_init/start.sh",
+  "/usr/sbin/nginx",
+  "/usr/bin/python3"
+]

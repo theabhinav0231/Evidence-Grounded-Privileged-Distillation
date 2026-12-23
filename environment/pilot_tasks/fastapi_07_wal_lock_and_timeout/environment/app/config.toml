@@ -1,0 +1,7 @@
+[service]
+name = "inventory-api"
+
+[db]
+path = "/var/lib/app/inventory.db"
+busy_timeout_ms = 5000
+journal_mode = "wal"

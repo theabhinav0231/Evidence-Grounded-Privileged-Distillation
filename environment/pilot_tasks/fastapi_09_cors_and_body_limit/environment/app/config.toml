@@ -1,0 +1,8 @@
+[service]
+name = "inventory-api"
+
+[db]
+path = "/var/lib/app/inventory.db"
+
+[api]
+max_payload_bytes = 65536

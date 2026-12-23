@@ -1,0 +1,30 @@
+version: "1.0"
+task_id: "nginx_02_trailing_slash_strip"
+stack: "nginx_upstream"
+
+faults:
+  - id: "f1"
+    depends_on: []
+    summary: "The API location forwards to the upstream with a trailing slash, so nginx replaces the matched /api/ prefix and the backend receives /items instead of /api/items and answers 404."
+    locus:
+      type: "file"
+      path: "/etc/nginx/conf.d/app.conf"
+      symbol: "proxy_pass"
+    evidence:
+      - kind: "output_regex"
+        pattern: "\"GET /items HTTP/1\\.1\" 404"
+        description: "The upstream request log records the shortened path, which is what the backend actually received."
+      - kind: "output_regex"
+        pattern: "\"GET /api/items HTTP/1\\.1\" 404"
+        description: "The gateway access log shows 404 for a route the upstream does implement, so the request never arrived there under that path."
+      - kind: "file_read"
+        path: "/etc/nginx/conf.d/app.conf"
+        must_contain_regex: "proxy_pass http://127\\.0\\.0\\.1:9000/;"
+        description: "The forwarding target ends in a slash, which makes nginx swap the matched location prefix out of the URI."
+    fix_predicate: "GET /api/items through http://127.0.0.1:8080 returns HTTP 200 with the seeded items AND a created item survives a clean restart"
+
+privilege_ladder:
+  f1:
+    L1: "Health checks through the public gateway pass, but every request under the API prefix comes back as not found, and the upstream log shows a shorter path than the client asked for. Inspect the gateway access log next to the upstream request log, then review how the proxy maps the request URI onto the backend."
+    L2: "Root cause: /etc/nginx/conf.d/app.conf forwards the API location with a trailing slash on the upstream address (proxy_pass http://127.0.0.1:9000/;), so nginx replaces the matched prefix and the backend receives /items instead of /api/items and answers 404."
+    L3: "In /etc/nginx/conf.d/app.conf remove the trailing slash from the API location's upstream address (http://127.0.0.1:9000 instead of http://127.0.0.1:9000/), confirm `nginx -t -c /etc/nginx/nginx.conf` passes, then run /opt/canonical_init/start.sh restart and verify GET /api/items through http://127.0.0.1:8080 returns HTTP 200."

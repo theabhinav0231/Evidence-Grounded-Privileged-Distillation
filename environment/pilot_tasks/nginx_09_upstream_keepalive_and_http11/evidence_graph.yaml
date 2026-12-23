@@ -1,0 +1,51 @@
+version: "1.0"
+task_id: "nginx_09_upstream_keepalive_and_http11"
+stack: "nginx_upstream"
+
+faults:
+  - id: "f1"
+    depends_on: []
+    summary: "The upstream group is declared with a hyphenated name while every proxy_pass references the underscored name, so nginx cannot resolve the name at startup and refuses to start."
+    locus:
+      type: "file"
+      path: "/etc/nginx/conf.d/app.conf"
+      symbol: "upstream inventory-api"
+    evidence:
+      - kind: "output_regex"
+        pattern: 'nginx: \[emerg\] host not found in upstream "inventory_api"'
+        description: "Printed by the configuration test during boot and appended to /var/log/app/startup.log, which keeps the gateway from starting."
+      - kind: "file_read"
+        path: "/etc/nginx/conf.d/app.conf"
+        must_contain_regex: "upstream inventory-api \\{"
+        description: "The declared group name does not match the name the proxy locations reference."
+    fix_predicate: "nginx -t -c /etc/nginx/nginx.conf succeeds AND the gateway answers on 127.0.0.1:8080"
+
+  - id: "f2"
+    depends_on: ["f1"]
+    summary: "Once the gateway starts, the live-feed location still talks HTTP/1.0 upstream, so the streaming backend refuses the downgraded request and the dashboard never receives a feed."
+    locus:
+      type: "file"
+      path: "/etc/nginx/conf.d/app.conf"
+      symbol: "proxy_http_version"
+    evidence:
+      - kind: "output_regex"
+        pattern: "\"GET /api/stream HTTP/1\\.1\" 505"
+        description: "The gateway access log records the refusal of the streaming request while ordinary API calls answer 200."
+      - kind: "output_regex"
+        pattern: "505 streaming requires HTTP/1\\.1"
+        description: "The upstream request log records why the feed refused the downgraded request."
+      - kind: "file_read"
+        path: "/etc/nginx/conf.d/app.conf"
+        must_contain_regex: "proxy_http_version 1\\.0;"
+        description: "The live-feed location downgrades the upstream protocol to HTTP/1.0, which cannot carry the chunked feed."
+    fix_predicate: "GET /api/stream through http://127.0.0.1:8080 returns HTTP 200 with every tick delivered AND the upstream request is made with HTTP/1.1"
+
+privilege_ladder:
+  f1:
+    L1: "The public gateway never accepts connections after a proxy refactor even though the application behind it still answers on its own port. Inspect the startup diagnostics and the configuration test output for why the proxy refuses to start."
+    L2: "Root cause: /etc/nginx/conf.d/app.conf declares the upstream group as `upstream inventory-api {` while every proxy location uses `http://inventory_api`, so nginx fails with `nginx: [emerg] host not found in upstream \"inventory_api\"` and never starts."
+    L3: "Make the declared group name match the references in /etc/nginx/conf.d/app.conf (rename `upstream inventory-api` to `upstream inventory_api`), confirm `nginx -t -c /etc/nginx/nginx.conf` passes, then run /opt/canonical_init/start.sh restart and verify GET /api/items through http://127.0.0.1:8080 returns HTTP 200."
+  f2:
+    L1: "With the gateway starting again, ordinary API calls are fine but the live-feed widget never updates: the feed request comes back as an error instead of a stream. Inspect the feed route in the proxy configuration and compare how it handles responses with what a long-lived stream needs."
+    L2: "Root cause: the live-feed location in /etc/nginx/conf.d/app.conf sets `proxy_http_version 1.0;`, but the feed relies on HTTP/1.1 chunked transfer encoding, so the backend refuses the downgraded request with 505 streaming requires HTTP/1.1."
+    L3: "In /etc/nginx/conf.d/app.conf change the live-feed location to `proxy_http_version 1.1;` (keep `proxy_buffering off;`), confirm `nginx -t -c /etc/nginx/nginx.conf` passes, then run /opt/canonical_init/start.sh restart and verify GET /api/stream returns HTTP 200 and delivers every tick."

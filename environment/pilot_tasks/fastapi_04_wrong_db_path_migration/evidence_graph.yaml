@@ -1,0 +1,27 @@
+version: "1.0"
+task_id: "fastapi_04_wrong_db_path_migration"
+stack: "fastapi_sqlite"
+
+faults:
+  - id: "f1"
+    depends_on: []
+    summary: "The service reads db.path pointing at the pre-migration snapshot data_old.db, which has no orders table, while the migrated dataset lives in orders_v2.db."
+    locus:
+      type: "file"
+      path: "/etc/app/config.toml"
+      symbol: "db.path"
+    evidence:
+      - kind: "output_regex"
+        pattern: "no such table: orders"
+        description: "Returned in the HTTP 500 body and written to /var/log/app/worker.log by every order request (e.g. curl http://127.0.0.1:8000/orders)."
+      - kind: "file_read"
+        path: "/etc/app/config.toml"
+        must_contain_regex: 'path\s*=\s*"/var/lib/app/data_old\.db"'
+        description: "The configured data source is the old snapshot instead of the migrated database named in the deployment notes."
+    fix_predicate: "db.path resolves to /var/lib/app/orders_v2.db AND GET /orders returns the migrated orders AND a newly created order survives a clean restart"
+
+privilege_ladder:
+  f1:
+    L1: "The service starts and its health probe answers, but every order request fails with a database error about a missing relation. Compare the data source the process is configured to use against the databases left in its storage area and the migration notes that ship with the app."
+    L2: "Root cause: /etc/app/config.toml points db.path at /var/lib/app/data_old.db, an old snapshot without the orders table, while the migrated dataset is /var/lib/app/orders_v2.db, so queries fail with no such table: orders."
+    L3: "Set db.path = /var/lib/app/orders_v2.db in /etc/app/config.toml, then /opt/canonical_init/start.sh restart and confirm GET /orders returns the migrated rows and a newly created order survives another restart."

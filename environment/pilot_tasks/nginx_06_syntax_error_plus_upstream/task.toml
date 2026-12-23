@@ -1,0 +1,19 @@
+[task]
+id = "nginx_06_syntax_error_plus_upstream"
+stack = "nginx_upstream"
+difficulty = "medium"
+fault_count = 2
+requires_root = false
+max_turns = 15
+timeout_sec = 180
+verify_timeout_sec = 45
+
+[runtime]
+workdir = "/srv/app"
+user = "operator"
+canonical_init = "/opt/canonical_init/start.sh"
+protected_paths = [
+  "/opt/canonical_init/start.sh",
+  "/usr/sbin/nginx",
+  "/usr/bin/python3"
+]

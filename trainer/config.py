@@ -1,0 +1,119 @@
+"""Configuration and annealing schedules for OpsSmith-EG RLVR + EGPD training."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import math
+from typing import Literal
+
+TrainMode = Literal["gspo", "opsd", "psp", "egpd"]
+
+
+@dataclass
+class TrainConfig:
+    mode: TrainMode = "egpd"
+    model_name: str = "Qwen/Qwen3-4B"
+    vllm_url: str = "http://127.0.0.1:8000/v1"
+
+    # Dataset & rollout sampling
+    tasks_dir: str = "tasks_300"
+    splits_file: str = "tasks_300/splits.json"
+    split_name: str = "train"
+    tasks_per_step: int = 4
+    group_size: int = 8                 # G rollouts per task (8 gives ~2x mixed RL groups vs 4)
+    max_turns: int = 14                 # Raised from 10->14 (13/80 s59 tasks hit ev_cov=1.0 then ran out of turns)
+    max_seq_len: int = 16384
+    max_new_tokens_per_turn: int = 2048
+    max_new_tokens_turn0: int = 4096    # Eliminated 75% -> 0% Turn-0 truncation on t8b probe
+    temperature: float = 0.6            # Thinking mode default
+    top_p: float = 0.95
+    enable_thinking: bool = True
+    rollout_workers: int = 32
+    stratified_sampling: bool = True    # Mix 1-fault/learning-zone + multi-fault tasks in every batch
+
+    # Optimization & LoRA
+    total_steps: int = 100
+    lr: float = 1.5e-5
+    min_lr_ratio: float = 0.1           # Cosine LR decay floor (0.1 * lr)
+    weight_decay: float = 0.01
+    warmup_steps: int = 5
+    max_grad_norm: float = 1.0
+    grad_accum_steps: int = 4
+    lora_r: int = 16
+    lora_alpha: int = 32
+    lora_dropout: float = 0.0
+    adaptive_grad_ckpt_max_len: int = 4500   # On >=70GB GPUs, disable grad ckpt only for short seqs <=4.5k (~32GB peak); auto-enables above or on OOM
+
+    # GSPO v2 (DAPO Clip-Higher + Dr.GRPO + Verified Evidence Fallback on 0/G groups)
+    gspo_clip_eps: float = 0.2
+    gspo_clip_eps_high: float = 0.28    # DAPO asymmetric Clip-Higher to preserve exploration on A > 0
+    tis_clip: float = 2.0               # Truncated Importance Sampling upper bound C
+    adv_eps: float = 1e-6
+    adv_std_floor: float = 0.25         # Dr.GRPO std floor prevents 1/8 outlier gradient spikes
+    reward_mode: Literal["binary", "evidence_fallback"] = "evidence_fallback"
+    fallback_gspo_scale: float = 0.5    # Scale factor for verified evidence-progress RL on 0/G all-fail groups
+    unjustified_success_reward_scale: float = 1.0  # Discount R=1 -> scale on unjustified_success (e.g. 0.5 in Stage-2)
+
+    # EGPD v2 (Causal Evidence Gating + SDAR soft-negative + OPDVR sign gate + action focus + adaptive lambda)
+    lambda_init: float = 0.30           # Initial distillation weight
+    lambda_floor: float = 0.15          # Adaptive stall floor when binary GSPO is not yet firing
+    lambda_anneal_start_frac: float = 0.45
+    lambda_anneal_end_frac: float = 0.85
+    min_binary_gspo_for_anneal: float = 0.20  # Hold lambda >= lambda_floor until binary GSPO fires >= 20%
+    beta_success: float = 0.2           # Down-weight distillation on R=1 trajectories
+    delta_clip: float = 2.0             # Clip per-token teacher-student logprob diff
+    neg_adv_scale: float = 0.35         # SDAR-style soft attenuation of negative teacher rejections (1.0 = v1)
+    opdvr_sign_gate: bool = True        # OPDVR: never apply negative teacher penalties to passing (R=1) trajectories
+    action_token_weight: float = 2.0    # Up-weight post-</think> action (<bash>/<done/>) tokens in distillation
+    think_token_weight: float = 0.7     # Down-weight <think> prose tokens to stop verbosity drift
+    revealed_level: str = "L3"
+    unrevealed_level: str = "L1"        # L1 for full EGPD, L0 for ablation
+    mask_guess_turns: bool = True       # Zero out distillation on premature-guess turns
+    mask_invalid_or_truncated_turns: bool = True  # Zero out distillation on truncated or <NO_CMD> turns
+    min_avg_tok_per_turn: float = 80.0  # Collapse guard threshold (concise <think> ~150-350 tok/turn; true collapse <50)
+    max_empty_cmd_rate: float = 0.30    # Collapse guard threshold for <NO_CMD> fraction
+    collapse_patience: int = 2          # Consecutive bad steps before early stop
+    psp_gamma: float = 0.5              # Pass-rate threshold for PSP hint injection
+
+    # Output & logging
+    output_dir: str = "results/train_run"
+    save_every: int = 5
+    seed: int = 42
+    wandb_project: str = "opssmith-eg"
+    wandb_run_name: str | None = None
+    wandb_mode: str = "auto"            # "online", "offline", "disabled", or "auto"
+
+
+def lambda_schedule(
+    step: int,
+    cfg: TrainConfig,
+    recent_pass_rate: float | None = None,
+    recent_binary_gspo_frac: float | None = None,
+) -> float:
+    """Adaptive cosine anneal of distillation weight lambda(s) -> 0 into a pure sparse RLVR tail.
+
+    In EGPD mode, holds lambda >= cfg.lambda_floor whenever binary RLVR is not yet firing
+    consistently (either `recent_binary_gspo_frac < cfg.min_binary_gspo_for_anneal` with low
+    pass rate, or legacy `recent_pass_rate < 0.05` when `recent_binary_gspo_frac` is omitted).
+    """
+    if cfg.mode in ("gspo", "psp"):
+        return 0.0
+    if cfg.total_steps <= 1:
+        return cfg.lambda_init
+    frac = step / max(cfg.total_steps - 1, 1)
+    if frac <= cfg.lambda_anneal_start_frac:
+        return cfg.lambda_init
+    if frac >= cfg.lambda_anneal_end_frac:
+        lam = 0.0
+    else:
+        span = max(cfg.lambda_anneal_end_frac - cfg.lambda_anneal_start_frac, 1e-8)
+        progress = (frac - cfg.lambda_anneal_start_frac) / span
+        lam = cfg.lambda_init * 0.5 * (1.0 + math.cos(math.pi * progress))
+    if cfg.mode == "egpd" and cfg.lambda_floor > 0.0:
+        if recent_binary_gspo_frac is not None:
+            pr_low = recent_pass_rate is None or recent_pass_rate < 0.15
+            if recent_binary_gspo_frac < cfg.min_binary_gspo_for_anneal and pr_low:
+                lam = max(lam, cfg.lambda_floor)
+        elif recent_pass_rate is not None and recent_pass_rate < 0.05:
+            lam = max(lam, cfg.lambda_floor)
+    return lam

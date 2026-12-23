@@ -1,0 +1,7 @@
+[service]
+name = "inventory-api"
+
+[db]
+path = "/var/lib/app/inventory.db"
+max_connections = 16
+acquire_timeout_sec = 0.05

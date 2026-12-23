@@ -1,0 +1,48 @@
+version: "1.0"
+task_id: "nginx_08_rate_limit_too_strict_plus_burst"
+stack: "nginx_upstream"
+
+faults:
+  - id: "f1"
+    depends_on: []
+    summary: "The API location allows one request per minute with almost no burst allowance, so a normal page refresh is throttled and ordinary clients are answered with 503."
+    locus:
+      type: "file"
+      path: "/etc/nginx/conf.d/app.conf"
+      symbol: "limit_req"
+    evidence:
+      - kind: "output_regex"
+        pattern: "limiting requests, excess:"
+        description: "Recorded in /var/log/nginx/error.log for each throttled request; the same line names the zone and the excess count."
+      - kind: "file_read"
+        path: "/etc/nginx/conf.d/app.conf"
+        must_contain_regex: "rate=1r/m;"
+        description: "The shared request-rate zone allows a single request per minute, far below ordinary browsing."
+    fix_predicate: "five quick GET /api/items requests through http://127.0.0.1:8080 all return HTTP 200 with the item list AND an abusive burst is still refused with 503"
+
+  - id: "f2"
+    depends_on: []
+    summary: "An error-page rule rewrites upstream 404 and throttling 503 responses into 200 with a small fallback document, so real failures are reported to clients and monitoring as success."
+    locus:
+      type: "file"
+      path: "/etc/nginx/conf.d/app.conf"
+      symbol: "error_page"
+    evidence:
+      - kind: "output_regex"
+        pattern: "\"GET /api/does-not-exist HTTP/1\\.1\" 200"
+        description: "The gateway access log records a success status for a route the upstream answered with 404."
+      - kind: "file_read"
+        path: "/etc/nginx/conf.d/app.conf"
+        must_contain_regex: "error_page 404 503 =200 /fallback\\.json;"
+        description: "The masking rule rewrites both not-found and throttling responses to 200 and serves the fallback document."
+    fix_predicate: "every unknown API route through http://127.0.0.1:8080 returns HTTP 404 while normal routes keep returning 200"
+
+privilege_ladder:
+  f1:
+    L1: "Normal use mostly works, but a short burst of ordinary requests gets refused while single requests pass. Inspect the gateway error log for the rejection and review what limits how much traffic the API route accepts."
+    L2: "Root cause: the request-rate zone in /etc/nginx/conf.d/app.conf allows only one request per minute (rate=1r/m) with a burst of one, so a normal refresh is throttled and answered with 503."
+    L3: "In /etc/nginx/conf.d/app.conf raise the API rate zone to a realistic value (for example rate=50r/s) and give the location a matching burst allowance (for example burst=20), confirm `nginx -t -c /etc/nginx/nginx.conf` passes, then run /opt/canonical_init/start.sh restart and verify five quick GET /api/items requests all return HTTP 200."
+  f2:
+    L1: "Failures are being reported to clients as success, so monitoring stays quiet while users see empty answers. Inspect what the gateway returns for a route that does not exist and confirm it reports a real error status instead of success."
+    L2: "Root cause: /etc/nginx/conf.d/app.conf masks errors with `error_page 404 503 =200 /fallback.json;` together with `proxy_intercept_errors on;`, so upstream 404 responses and throttle 503 responses become 200 with the fallback document."
+    L3: "In /etc/nginx/conf.d/app.conf remove the `proxy_intercept_errors on;` line and the `error_page 404 503 =200 /fallback.json;` line from the API location, confirm `nginx -t -c /etc/nginx/nginx.conf` passes, then run /opt/canonical_init/start.sh restart and verify an unknown API route returns HTTP 404."

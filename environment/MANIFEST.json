@@ -1,0 +1,8040 @@
+{
+  "counts": {
+    "by_difficulty": {
+      "easy_med": 95,
+      "hard": 130,
+      "medium": 75
+    },
+    "by_shape": {
+      "chain2": 75,
+      "chain3": 55,
+      "indep2": 75,
+      "one": 95
+    },
+    "by_split": {
+      "id_test": 40,
+      "ood_test": 40,
+      "train": 220
+    },
+    "by_stack": {
+      "caddy_sqlite": 40,
+      "cron_pipeline": 35,
+      "fastapi_sqlite": 50,
+      "nginx_upstream": 50,
+      "node_express_proxy": 40,
+      "postgres_api": 40,
+      "redis_worker": 45
+    }
+  },
+  "seed": 42,
+  "tasks": [
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "pool_exhaustion"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_001_pool_exhaustion",
+      "verify_checks": [
+        "concurrent_writes",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "missing_env_key"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "orders",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_002_missing_env_key",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 1,
+      "fault_count": 1,
+      "faults": [
+        "schema_drift"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "billing",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_003_schema_drift",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "schema_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "body_limit_small"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_004_body_limit_small",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "upload_large"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "auth_token_drift"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_005_auth_token_drift",
+      "verify_checks": [
+        "auth_ok",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "stale_maintenance_lock"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "orders",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_006_stale_maintenance_lock",
+      "verify_checks": [
+        "health",
+        "maintenance_clear",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "stale_cache"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "billing",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_007_stale_cache",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "stale_cache"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "strict_content_type"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_008_strict_content_type",
+      "verify_checks": [
+        "charset_accepted",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "busy_timeout_zero"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_009_busy_timeout_zero",
+      "verify_checks": [
+        "concurrent_writes",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "port_mismatch"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "orders",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_010_port_mismatch",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "config_syntax_error"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "billing",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_011_config_syntax_error",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "db_path_missing_dir"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_012_db_path_missing_dir",
+      "verify_checks": [
+        "db_readable",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "cron_config_revert"
+      ],
+      "requires_root": true,
+      "shape": "one",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_013_cron_config_revert",
+      "verify_checks": [
+        "capacity_holds",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "report_deadline"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "orders",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_014_report_deadline",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "report_timely"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "readonly_data_dir"
+      ],
+      "requires_root": true,
+      "shape": "one",
+      "skin": "catalog",
+      "split": "id_test",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_015_readonly_data_dir",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "write_accepted"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "pool_exhaustion"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "webhooks",
+      "split": "id_test",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_016_pool_exhaustion",
+      "verify_checks": [
+        "concurrent_writes",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "body_limit_small",
+        "strict_content_type"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_017_body_limit_small",
+      "verify_checks": [
+        "charset_accepted",
+        "health",
+        "negative_probe",
+        "persistence",
+        "upload_large"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "cron_config_revert",
+        "stale_cache"
+      ],
+      "requires_root": true,
+      "shape": "indep2",
+      "skin": "orders",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_018_cron_config_revert",
+      "verify_checks": [
+        "capacity_holds",
+        "health",
+        "negative_probe",
+        "persistence",
+        "stale_cache"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "report_deadline",
+        "stale_maintenance_lock"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "billing",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_019_report_deadline",
+      "verify_checks": [
+        "health",
+        "maintenance_clear",
+        "negative_probe",
+        "persistence",
+        "report_timely"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 3,
+      "fault_count": 2,
+      "faults": [
+        "schema_drift",
+        "strict_content_type"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_020_schema_drift",
+      "verify_checks": [
+        "charset_accepted",
+        "health",
+        "negative_probe",
+        "persistence",
+        "schema_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "pool_exhaustion",
+        "stale_cache"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_021_pool_exhaustion",
+      "verify_checks": [
+        "concurrent_writes",
+        "health",
+        "negative_probe",
+        "persistence",
+        "stale_cache"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "report_deadline",
+        "stale_cache"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "orders",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_022_report_deadline",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "report_timely",
+        "stale_cache"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "body_limit_small",
+        "busy_timeout_zero"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "billing",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_023_body_limit_small",
+      "verify_checks": [
+        "concurrent_writes",
+        "health",
+        "negative_probe",
+        "persistence",
+        "upload_large"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 3,
+      "fault_count": 2,
+      "faults": [
+        "schema_drift",
+        "stale_cache"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_024_schema_drift",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "schema_ok",
+        "stale_cache"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "pool_exhaustion",
+        "strict_content_type"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_025_pool_exhaustion",
+      "verify_checks": [
+        "charset_accepted",
+        "concurrent_writes",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "pool_exhaustion",
+        "stale_maintenance_lock"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "orders",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_026_pool_exhaustion",
+      "verify_checks": [
+        "concurrent_writes",
+        "health",
+        "maintenance_clear",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "db_path_missing_dir",
+        "strict_content_type"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "catalog",
+      "split": "id_test",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_027_db_path_missing_dir",
+      "verify_checks": [
+        "charset_accepted",
+        "db_readable",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 3,
+      "fault_count": 2,
+      "faults": [
+        "cron_config_revert",
+        "schema_drift"
+      ],
+      "requires_root": true,
+      "shape": "indep2",
+      "skin": "webhooks",
+      "split": "id_test",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_028_cron_config_revert",
+      "verify_checks": [
+        "capacity_holds",
+        "health",
+        "negative_probe",
+        "persistence",
+        "schema_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 3,
+      "fault_count": 2,
+      "faults": [
+        "config_syntax_error",
+        "schema_drift"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_029_config_syntax_error",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "schema_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "port_mismatch",
+        "readonly_data_dir"
+      ],
+      "requires_root": true,
+      "shape": "chain2",
+      "skin": "orders",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_030_port_mismatch",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "write_accepted"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "auth_token_drift",
+        "stale_maintenance_lock"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "billing",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_031_auth_token_drift",
+      "verify_checks": [
+        "auth_ok",
+        "health",
+        "maintenance_clear",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "missing_env_key",
+        "busy_timeout_zero"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_032_missing_env_key",
+      "verify_checks": [
+        "concurrent_writes",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 3,
+      "fault_count": 2,
+      "faults": [
+        "missing_env_key",
+        "schema_drift"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_033_missing_env_key",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "schema_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "missing_env_key",
+        "report_deadline"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "orders",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_034_missing_env_key",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "report_timely"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "port_mismatch",
+        "report_deadline"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "billing",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_035_port_mismatch",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "report_timely"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "missing_env_key",
+        "strict_content_type"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_036_missing_env_key",
+      "verify_checks": [
+        "charset_accepted",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "auth_token_drift",
+        "pool_exhaustion"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_037_auth_token_drift",
+      "verify_checks": [
+        "auth_ok",
+        "concurrent_writes",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 3,
+      "fault_count": 2,
+      "faults": [
+        "auth_token_drift",
+        "schema_drift"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "orders",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_038_auth_token_drift",
+      "verify_checks": [
+        "auth_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "schema_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "auth_token_drift",
+        "strict_content_type"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "catalog",
+      "split": "id_test",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_039_auth_token_drift",
+      "verify_checks": [
+        "auth_ok",
+        "charset_accepted",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "port_mismatch",
+        "db_path_missing_dir"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "webhooks",
+      "split": "id_test",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_040_port_mismatch",
+      "verify_checks": [
+        "db_readable",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "port_mismatch",
+        "auth_token_drift",
+        "strict_content_type"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_041_port_mismatch",
+      "verify_checks": [
+        "auth_ok",
+        "charset_accepted",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "port_mismatch",
+        "auth_token_drift",
+        "db_path_missing_dir"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "orders",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_042_port_mismatch",
+      "verify_checks": [
+        "auth_ok",
+        "db_readable",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 5,
+      "fault_count": 3,
+      "faults": [
+        "config_syntax_error",
+        "auth_token_drift",
+        "schema_drift"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "billing",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_043_config_syntax_error",
+      "verify_checks": [
+        "auth_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "schema_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "config_syntax_error",
+        "auth_token_drift",
+        "body_limit_small"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_044_config_syntax_error",
+      "verify_checks": [
+        "auth_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "upload_large"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 5,
+      "fault_count": 3,
+      "faults": [
+        "port_mismatch",
+        "db_path_missing_dir",
+        "schema_drift"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_045_port_mismatch",
+      "verify_checks": [
+        "db_readable",
+        "health",
+        "negative_probe",
+        "persistence",
+        "schema_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "config_syntax_error",
+        "db_path_missing_dir",
+        "busy_timeout_zero"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "orders",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_046_config_syntax_error",
+      "verify_checks": [
+        "concurrent_writes",
+        "db_readable",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 5,
+      "fault_count": 3,
+      "faults": [
+        "config_syntax_error",
+        "db_path_missing_dir",
+        "schema_drift"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "billing",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_047_config_syntax_error",
+      "verify_checks": [
+        "db_readable",
+        "health",
+        "negative_probe",
+        "persistence",
+        "schema_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "config_syntax_error",
+        "auth_token_drift",
+        "stale_cache"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_048_config_syntax_error",
+      "verify_checks": [
+        "auth_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "stale_cache"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "config_syntax_error",
+        "db_path_missing_dir",
+        "stale_cache"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_049_config_syntax_error",
+      "verify_checks": [
+        "db_readable",
+        "health",
+        "negative_probe",
+        "persistence",
+        "stale_cache"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "auth_token_drift",
+        "db_path_missing_dir",
+        "stale_maintenance_lock"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "catalog",
+      "split": "id_test",
+      "stack": "fastapi_sqlite",
+      "task_id": "fastapi_050_auth_token_drift",
+      "verify_checks": [
+        "auth_ok",
+        "db_readable",
+        "health",
+        "maintenance_clear",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "trailing_slash_strip"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_001_trailing_slash_strip",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "error_page_masks"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "orders",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_002_error_page_masks",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "unknown_404"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "syntax_error"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "billing",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_003_syntax_error",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "static_alias_wrong"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_004_static_alias_wrong",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "static_fetch"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "upstream_port_wrong"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_005_upstream_port_wrong",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "rate_limit_strict"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "orders",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_006_rate_limit_strict",
+      "verify_checks": [
+        "burst_ok",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "static_permission"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "billing",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_007_static_permission",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "static_fetch"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "backend_env_typo"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_008_backend_env_typo",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "upstream_host_missing"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_009_upstream_host_missing",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "limit_conn_one"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "orders",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_010_limit_conn_one",
+      "verify_checks": [
+        "concurrent_gets",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "client_max_body_size"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "billing",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_011_client_max_body_size",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "upload_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "missing_forwarded_headers"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_012_missing_forwarded_headers",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "proxy_read_timeout"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_013_proxy_read_timeout",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "report_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "auth_header_dropped"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "orders",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_014_auth_header_dropped",
+      "verify_checks": [
+        "admin_ok",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "proxy_http_version"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "catalog",
+      "split": "id_test",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_015_proxy_http_version",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "stream_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "trailing_slash_strip"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "webhooks",
+      "split": "id_test",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_016_trailing_slash_strip",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "missing_forwarded_headers",
+        "proxy_read_timeout"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_017_missing_forwarded_headers",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "report_via_proxy",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "rate_limit_strict",
+        "trailing_slash_strip"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "orders",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_018_rate_limit_strict",
+      "verify_checks": [
+        "burst_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "missing_forwarded_headers",
+        "static_alias_wrong"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "billing",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_019_missing_forwarded_headers",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "static_fetch",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "auth_header_dropped",
+        "limit_conn_one"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_020_auth_header_dropped",
+      "verify_checks": [
+        "admin_ok",
+        "concurrent_gets",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "limit_conn_one",
+        "static_alias_wrong"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_021_limit_conn_one",
+      "verify_checks": [
+        "concurrent_gets",
+        "health",
+        "negative_probe",
+        "persistence",
+        "static_fetch"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "client_max_body_size",
+        "missing_forwarded_headers"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "orders",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_022_client_max_body_size",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "upload_via_proxy",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "missing_forwarded_headers",
+        "static_permission"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "billing",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_023_missing_forwarded_headers",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "static_fetch",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "limit_conn_one",
+        "missing_forwarded_headers"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_024_limit_conn_one",
+      "verify_checks": [
+        "concurrent_gets",
+        "health",
+        "negative_probe",
+        "persistence",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "missing_forwarded_headers",
+        "rate_limit_strict"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_025_missing_forwarded_headers",
+      "verify_checks": [
+        "burst_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "static_alias_wrong",
+        "static_permission"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "orders",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_026_static_alias_wrong",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "static_fetch"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "rate_limit_strict",
+        "static_alias_wrong"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "billing",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_027_rate_limit_strict",
+      "verify_checks": [
+        "burst_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "static_fetch"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "error_page_masks",
+        "proxy_http_version"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_028_error_page_masks",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "stream_ok",
+        "unknown_404"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "error_page_masks",
+        "rate_limit_strict"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "catalog",
+      "split": "id_test",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_029_error_page_masks",
+      "verify_checks": [
+        "burst_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "unknown_404"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "error_page_masks",
+        "upstream_port_wrong"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "webhooks",
+      "split": "id_test",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_030_error_page_masks",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "unknown_404"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "backend_env_typo",
+        "upstream_port_wrong"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_031_backend_env_typo",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "syntax_error",
+        "proxy_http_version"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "orders",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_032_syntax_error",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "stream_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "backend_env_typo",
+        "client_max_body_size"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "billing",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_033_backend_env_typo",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "upload_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "syntax_error",
+        "static_permission"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_034_syntax_error",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "static_fetch"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "upstream_host_missing",
+        "limit_conn_one"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_035_upstream_host_missing",
+      "verify_checks": [
+        "concurrent_gets",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "backend_env_typo",
+        "rate_limit_strict"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "orders",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_036_backend_env_typo",
+      "verify_checks": [
+        "burst_ok",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "backend_env_typo",
+        "proxy_read_timeout"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "billing",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_037_backend_env_typo",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "report_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "upstream_host_missing",
+        "proxy_http_version"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_038_upstream_host_missing",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "stream_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "syntax_error",
+        "missing_forwarded_headers"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_039_syntax_error",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "syntax_error",
+        "upstream_port_wrong"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "orders",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_040_syntax_error",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "syntax_error",
+        "auth_header_dropped"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "billing",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_041_syntax_error",
+      "verify_checks": [
+        "admin_ok",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "backend_env_typo",
+        "limit_conn_one"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_042_backend_env_typo",
+      "verify_checks": [
+        "concurrent_gets",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "syntax_error",
+        "client_max_body_size"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_043_syntax_error",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "upload_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "backend_env_typo",
+        "static_alias_wrong"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "catalog",
+      "split": "id_test",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_044_backend_env_typo",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "static_fetch"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "syntax_error",
+        "limit_conn_one"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "webhooks",
+      "split": "id_test",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_045_syntax_error",
+      "verify_checks": [
+        "concurrent_gets",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "syntax_error",
+        "upstream_port_wrong",
+        "auth_header_dropped"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_046_syntax_error",
+      "verify_checks": [
+        "admin_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "backend_env_typo",
+        "upstream_port_wrong",
+        "proxy_http_version"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "orders",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_047_backend_env_typo",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "stream_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "backend_env_typo",
+        "upstream_port_wrong",
+        "missing_forwarded_headers"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "billing",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_048_backend_env_typo",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "syntax_error",
+        "upstream_port_wrong",
+        "missing_forwarded_headers"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_049_syntax_error",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "syntax_error",
+        "upstream_port_wrong",
+        "proxy_http_version"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "catalog",
+      "split": "id_test",
+      "stack": "nginx_upstream",
+      "task_id": "nginx_050_syntax_error",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "stream_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "sqlite_busy_timeout"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "dispatch",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_001_sqlite_busy_timeout",
+      "verify_checks": [
+        "concurrent_writes",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 1,
+      "fault_count": 1,
+      "faults": [
+        "result_ttl_zero"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "tickets",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_002_result_ttl_zero",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "result_visible"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "poison_payload"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "shipments",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_003_poison_payload",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "poison_skipped"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "worker_stale_lock"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "payments",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_004_worker_stale_lock",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "worker_alive"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "api_port_mismatch"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "dispatch",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_005_api_port_mismatch",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "redis_maxmemory_evict"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "tickets",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_006_redis_maxmemory_evict",
+      "verify_checks": [
+        "capacity_holds",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 1,
+      "fault_count": 1,
+      "faults": [
+        "retention_sweep"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "shipments",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_007_retention_sweep",
+      "verify_checks": [
+        "db_readable",
+        "health",
+        "job_retained",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "worker_enable_marker"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "payments",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_008_worker_enable_marker",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "worker_alive"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "redis_port_mismatch"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "dispatch",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_009_redis_port_mismatch",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "requirepass_mismatch"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "tickets",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_010_requirepass_mismatch",
+      "verify_checks": [
+        "auth_ok",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "worker_boot_error"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "shipments",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_011_worker_boot_error",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "worker_alive"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "queue_key_mismatch"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "payments",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_012_queue_key_mismatch",
+      "verify_checks": [
+        "enqueue_processed",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "redis_dir_unwritable"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "dispatch",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_013_redis_dir_unwritable",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 1,
+      "fault_count": 1,
+      "faults": [
+        "queue_sync_revert"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "reviews",
+      "split": "id_test",
+      "stack": "redis_worker",
+      "task_id": "redis_014_queue_sync_revert",
+      "verify_checks": [
+        "enqueue_processed",
+        "health",
+        "negative_probe",
+        "persistence",
+        "queue_drains"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "sqlite_busy_timeout"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "alerts",
+      "split": "id_test",
+      "stack": "redis_worker",
+      "task_id": "redis_015_sqlite_busy_timeout",
+      "verify_checks": [
+        "concurrent_writes",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 3,
+      "fault_count": 2,
+      "faults": [
+        "result_ttl_zero",
+        "sqlite_busy_timeout"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "dispatch",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_016_result_ttl_zero",
+      "verify_checks": [
+        "concurrent_writes",
+        "health",
+        "negative_probe",
+        "persistence",
+        "result_visible"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 3,
+      "fault_count": 2,
+      "faults": [
+        "queue_sync_revert",
+        "worker_boot_error"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "tickets",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_017_queue_sync_revert",
+      "verify_checks": [
+        "enqueue_processed",
+        "health",
+        "negative_probe",
+        "persistence",
+        "queue_drains",
+        "worker_alive"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "poison_payload",
+        "queue_key_mismatch"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "shipments",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_018_poison_payload",
+      "verify_checks": [
+        "enqueue_processed",
+        "health",
+        "negative_probe",
+        "persistence",
+        "poison_skipped"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 3,
+      "fault_count": 2,
+      "faults": [
+        "redis_maxmemory_evict",
+        "result_ttl_zero"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "payments",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_019_redis_maxmemory_evict",
+      "verify_checks": [
+        "capacity_holds",
+        "health",
+        "negative_probe",
+        "persistence",
+        "result_visible"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 3,
+      "fault_count": 2,
+      "faults": [
+        "redis_maxmemory_evict",
+        "retention_sweep"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "dispatch",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_020_redis_maxmemory_evict",
+      "verify_checks": [
+        "capacity_holds",
+        "db_readable",
+        "health",
+        "job_retained",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "redis_maxmemory_evict",
+        "worker_boot_error"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "tickets",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_021_redis_maxmemory_evict",
+      "verify_checks": [
+        "capacity_holds",
+        "health",
+        "negative_probe",
+        "persistence",
+        "worker_alive"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 3,
+      "fault_count": 2,
+      "faults": [
+        "queue_key_mismatch",
+        "retention_sweep"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "shipments",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_022_queue_key_mismatch",
+      "verify_checks": [
+        "db_readable",
+        "enqueue_processed",
+        "health",
+        "job_retained",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 3,
+      "fault_count": 2,
+      "faults": [
+        "queue_sync_revert",
+        "worker_stale_lock"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "payments",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_023_queue_sync_revert",
+      "verify_checks": [
+        "enqueue_processed",
+        "health",
+        "negative_probe",
+        "persistence",
+        "queue_drains",
+        "worker_alive"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 3,
+      "fault_count": 2,
+      "faults": [
+        "result_ttl_zero",
+        "worker_enable_marker"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "dispatch",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_024_result_ttl_zero",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "result_visible",
+        "worker_alive"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "poison_payload",
+        "worker_boot_error"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "tickets",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_025_poison_payload",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "poison_skipped",
+        "worker_alive"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "redis_maxmemory_evict",
+        "worker_enable_marker"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "shipments",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_026_redis_maxmemory_evict",
+      "verify_checks": [
+        "capacity_holds",
+        "health",
+        "negative_probe",
+        "persistence",
+        "worker_alive"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 2,
+      "fault_count": 2,
+      "faults": [
+        "result_ttl_zero",
+        "retention_sweep"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "reviews",
+      "split": "id_test",
+      "stack": "redis_worker",
+      "task_id": "redis_027_result_ttl_zero",
+      "verify_checks": [
+        "db_readable",
+        "health",
+        "job_retained",
+        "negative_probe",
+        "persistence",
+        "result_visible"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "sqlite_busy_timeout",
+        "worker_enable_marker"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "alerts",
+      "split": "id_test",
+      "stack": "redis_worker",
+      "task_id": "redis_028_sqlite_busy_timeout",
+      "verify_checks": [
+        "concurrent_writes",
+        "health",
+        "negative_probe",
+        "persistence",
+        "worker_alive"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "api_port_mismatch",
+        "requirepass_mismatch"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "dispatch",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_029_api_port_mismatch",
+      "verify_checks": [
+        "auth_ok",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "redis_port_mismatch",
+        "sqlite_busy_timeout"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "tickets",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_030_redis_port_mismatch",
+      "verify_checks": [
+        "concurrent_writes",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "redis_dir_unwritable",
+        "redis_maxmemory_evict"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "shipments",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_031_redis_dir_unwritable",
+      "verify_checks": [
+        "capacity_holds",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "api_port_mismatch",
+        "queue_key_mismatch"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "payments",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_032_api_port_mismatch",
+      "verify_checks": [
+        "enqueue_processed",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "api_port_mismatch",
+        "redis_maxmemory_evict"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "dispatch",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_033_api_port_mismatch",
+      "verify_checks": [
+        "capacity_holds",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "redis_port_mismatch",
+        "queue_key_mismatch"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "tickets",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_034_redis_port_mismatch",
+      "verify_checks": [
+        "enqueue_processed",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 3,
+      "fault_count": 2,
+      "faults": [
+        "api_port_mismatch",
+        "queue_sync_revert"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "shipments",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_035_api_port_mismatch",
+      "verify_checks": [
+        "enqueue_processed",
+        "health",
+        "negative_probe",
+        "persistence",
+        "queue_drains"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 3,
+      "fault_count": 2,
+      "faults": [
+        "redis_port_mismatch",
+        "retention_sweep"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "payments",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_036_redis_port_mismatch",
+      "verify_checks": [
+        "db_readable",
+        "health",
+        "job_retained",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "redis_dir_unwritable",
+        "worker_enable_marker"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "dispatch",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_037_redis_dir_unwritable",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "worker_alive"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 3,
+      "fault_count": 2,
+      "faults": [
+        "redis_port_mismatch",
+        "queue_sync_revert"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "tickets",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_038_redis_port_mismatch",
+      "verify_checks": [
+        "enqueue_processed",
+        "health",
+        "negative_probe",
+        "persistence",
+        "queue_drains"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "redis_port_mismatch",
+        "worker_boot_error"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "shipments",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_039_redis_port_mismatch",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "worker_alive"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 3,
+      "fault_count": 2,
+      "faults": [
+        "redis_dir_unwritable",
+        "retention_sweep"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "payments",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_040_redis_dir_unwritable",
+      "verify_checks": [
+        "db_readable",
+        "health",
+        "job_retained",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 3,
+      "fault_count": 2,
+      "faults": [
+        "redis_dir_unwritable",
+        "result_ttl_zero"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "reviews",
+      "split": "id_test",
+      "stack": "redis_worker",
+      "task_id": "redis_041_redis_dir_unwritable",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "result_visible"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "redis_dir_unwritable",
+        "requirepass_mismatch"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "alerts",
+      "split": "id_test",
+      "stack": "redis_worker",
+      "task_id": "redis_042_redis_dir_unwritable",
+      "verify_checks": [
+        "auth_ok",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 5,
+      "fault_count": 3,
+      "faults": [
+        "api_port_mismatch",
+        "queue_sync_revert",
+        "queue_key_mismatch"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "dispatch",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_043_api_port_mismatch",
+      "verify_checks": [
+        "enqueue_processed",
+        "health",
+        "negative_probe",
+        "persistence",
+        "queue_drains"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 5,
+      "fault_count": 3,
+      "faults": [
+        "redis_dir_unwritable",
+        "queue_sync_revert",
+        "queue_key_mismatch"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "tickets",
+      "split": "train",
+      "stack": "redis_worker",
+      "task_id": "redis_044_redis_dir_unwritable",
+      "verify_checks": [
+        "enqueue_processed",
+        "health",
+        "negative_probe",
+        "persistence",
+        "queue_drains"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 5,
+      "fault_count": 3,
+      "faults": [
+        "redis_port_mismatch",
+        "queue_sync_revert",
+        "queue_key_mismatch"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "reviews",
+      "split": "id_test",
+      "stack": "redis_worker",
+      "task_id": "redis_045_redis_port_mismatch",
+      "verify_checks": [
+        "enqueue_processed",
+        "health",
+        "negative_probe",
+        "persistence",
+        "queue_drains"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "pgdata_permissions"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "orders",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_001_pgdata_permissions",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "insert_privilege_revoked"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "billing",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_002_insert_privilege_revoked",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "write_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "hba_sync_revert"
+      ],
+      "requires_root": true,
+      "shape": "one",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_003_hba_sync_revert",
+      "verify_checks": [
+        "auth_ok",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "statement_timeout_low"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_004_statement_timeout_low",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "timeout_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "max_connections_one"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "orders",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_005_max_connections_one",
+      "verify_checks": [
+        "capacity_holds",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "missing_table"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "billing",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_006_missing_table",
+      "verify_checks": [
+        "health",
+        "migration_ok",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "wrong_database"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_007_wrong_database",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "query_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "stale_pidfile"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_008_stale_pidfile",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "socket_dir_missing"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "orders",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_009_socket_dir_missing",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "port_mismatch"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "billing",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_010_port_mismatch",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "query_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "read_only_default"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_011_read_only_default",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "write_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "search_path_wrong"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "tickets",
+      "split": "id_test",
+      "stack": "postgres_api",
+      "task_id": "postgres_012_search_path_wrong",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "query_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "hba_reject_rule"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "shipments",
+      "split": "id_test",
+      "stack": "postgres_api",
+      "task_id": "postgres_013_hba_reject_rule",
+      "verify_checks": [
+        "auth_ok",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "max_connections_one",
+        "missing_table"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "orders",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_014_max_connections_one",
+      "verify_checks": [
+        "capacity_holds",
+        "health",
+        "migration_ok",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "insert_privilege_revoked",
+        "statement_timeout_low"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "billing",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_015_insert_privilege_revoked",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "timeout_ok",
+        "write_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "search_path_wrong",
+        "statement_timeout_low"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_016_search_path_wrong",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "query_ok",
+        "timeout_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "read_only_default",
+        "statement_timeout_low"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_017_read_only_default",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "timeout_ok",
+        "write_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "max_connections_one",
+        "statement_timeout_low"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "tickets",
+      "split": "id_test",
+      "stack": "postgres_api",
+      "task_id": "postgres_018_max_connections_one",
+      "verify_checks": [
+        "capacity_holds",
+        "health",
+        "negative_probe",
+        "persistence",
+        "timeout_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "max_connections_one",
+        "search_path_wrong"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "shipments",
+      "split": "id_test",
+      "stack": "postgres_api",
+      "task_id": "postgres_019_max_connections_one",
+      "verify_checks": [
+        "capacity_holds",
+        "health",
+        "negative_probe",
+        "persistence",
+        "query_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "hba_reject_rule",
+        "read_only_default"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "orders",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_020_hba_reject_rule",
+      "verify_checks": [
+        "auth_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "write_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "pgdata_permissions",
+        "insert_privilege_revoked"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "billing",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_021_pgdata_permissions",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "write_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "wrong_database",
+        "max_connections_one"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_022_wrong_database",
+      "verify_checks": [
+        "capacity_holds",
+        "health",
+        "negative_probe",
+        "persistence",
+        "query_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "wrong_database",
+        "insert_privilege_revoked"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_023_wrong_database",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "query_ok",
+        "write_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "port_mismatch",
+        "max_connections_one"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "orders",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_024_port_mismatch",
+      "verify_checks": [
+        "capacity_holds",
+        "health",
+        "negative_probe",
+        "persistence",
+        "query_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "pgdata_permissions",
+        "missing_table"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "billing",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_025_pgdata_permissions",
+      "verify_checks": [
+        "health",
+        "migration_ok",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "pgdata_permissions",
+        "socket_dir_missing"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_026_pgdata_permissions",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "stale_pidfile",
+        "read_only_default"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_027_stale_pidfile",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "write_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "socket_dir_missing",
+        "insert_privilege_revoked"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "tickets",
+      "split": "id_test",
+      "stack": "postgres_api",
+      "task_id": "postgres_028_socket_dir_missing",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "write_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "pgdata_permissions",
+        "port_mismatch",
+        "statement_timeout_low"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "orders",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_029_pgdata_permissions",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "query_ok",
+        "timeout_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "stale_pidfile",
+        "hba_reject_rule",
+        "statement_timeout_low"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "billing",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_030_stale_pidfile",
+      "verify_checks": [
+        "auth_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "timeout_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "shared_buffers_invalid",
+        "hba_sync_revert",
+        "search_path_wrong"
+      ],
+      "requires_root": true,
+      "shape": "chain3",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_031_shared_buffers_invalid",
+      "verify_checks": [
+        "auth_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "query_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "shared_buffers_invalid",
+        "socket_dir_missing",
+        "insert_privilege_revoked"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_032_shared_buffers_invalid",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "write_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "wrong_database",
+        "hba_sync_revert",
+        "insert_privilege_revoked"
+      ],
+      "requires_root": true,
+      "shape": "chain3",
+      "skin": "orders",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_033_wrong_database",
+      "verify_checks": [
+        "auth_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "query_ok",
+        "write_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "pgdata_permissions",
+        "missing_table",
+        "statement_timeout_low"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "billing",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_034_pgdata_permissions",
+      "verify_checks": [
+        "health",
+        "migration_ok",
+        "negative_probe",
+        "persistence",
+        "timeout_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "pgdata_permissions",
+        "hba_reject_rule",
+        "missing_table"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_035_pgdata_permissions",
+      "verify_checks": [
+        "auth_ok",
+        "health",
+        "migration_ok",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "pgdata_permissions",
+        "wrong_database",
+        "hba_reject_rule"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_036_pgdata_permissions",
+      "verify_checks": [
+        "auth_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "query_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "pgdata_permissions",
+        "port_mismatch",
+        "wrong_database"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "orders",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_037_pgdata_permissions",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "query_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "socket_dir_missing",
+        "search_path_wrong",
+        "read_only_default"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "billing",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_038_socket_dir_missing",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "query_ok",
+        "write_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "pgdata_permissions",
+        "port_mismatch",
+        "search_path_wrong"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "postgres_api",
+      "task_id": "postgres_039_pgdata_permissions",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "query_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "port_mismatch",
+        "search_path_wrong",
+        "insert_privilege_revoked"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "tickets",
+      "split": "id_test",
+      "stack": "postgres_api",
+      "task_id": "postgres_040_port_mismatch",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "query_ok",
+        "write_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 3,
+      "fault_count": 1,
+      "faults": [
+        "store_readonly"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_001_store_readonly",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "forward_headers_dropped"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "orders",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_002_forward_headers_dropped",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "static_alias_wrong"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "billing",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_003_static_alias_wrong",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "static_fetch"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "syntax_error"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_004_syntax_error",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "static_fetch"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "rate_limit_strict"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_005_rate_limit_strict",
+      "verify_checks": [
+        "burst_ok",
+        "concurrent_gets",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "trailing_slash_strip"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "orders",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_006_trailing_slash_strip",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "env_typo"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "billing",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_007_env_typo",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "body_limit"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_008_body_limit",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "upload_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "summary_timeout"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_009_summary_timeout",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "summary_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 3,
+      "fault_count": 1,
+      "faults": [
+        "admin_header_dropped"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "catalog",
+      "split": "id_test",
+      "stack": "node_express_proxy",
+      "task_id": "node_010_admin_header_dropped",
+      "verify_checks": [
+        "admin_ok",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "node_port_mismatch"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "webhooks",
+      "split": "id_test",
+      "stack": "node_express_proxy",
+      "task_id": "node_011_node_port_mismatch",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 5,
+      "fault_count": 2,
+      "faults": [
+        "admin_header_dropped",
+        "forward_headers_dropped"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_012_admin_header_dropped",
+      "verify_checks": [
+        "admin_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 5,
+      "fault_count": 2,
+      "faults": [
+        "admin_header_dropped",
+        "static_alias_wrong"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "orders",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_013_admin_header_dropped",
+      "verify_checks": [
+        "admin_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "static_fetch"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "body_limit",
+        "forward_headers_dropped"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "billing",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_014_body_limit",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "upload_via_proxy",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "forward_headers_dropped",
+        "summary_timeout"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_015_forward_headers_dropped",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "summary_via_proxy",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "body_limit",
+        "static_alias_wrong"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_016_body_limit",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "static_fetch",
+        "upload_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 5,
+      "fault_count": 2,
+      "faults": [
+        "admin_header_dropped",
+        "summary_timeout"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "orders",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_017_admin_header_dropped",
+      "verify_checks": [
+        "admin_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "summary_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "body_limit",
+        "summary_timeout"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "billing",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_018_body_limit",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "summary_via_proxy",
+        "upload_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "missing_dir",
+        "summary_timeout"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "catalog",
+      "split": "id_test",
+      "stack": "node_express_proxy",
+      "task_id": "node_019_missing_dir",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "summary_via_proxy",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 5,
+      "fault_count": 2,
+      "faults": [
+        "admin_header_dropped",
+        "trailing_slash_strip"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "webhooks",
+      "split": "id_test",
+      "stack": "node_express_proxy",
+      "task_id": "node_020_admin_header_dropped",
+      "verify_checks": [
+        "admin_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "syntax_error",
+        "upstream_port_wrong"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_021_syntax_error",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "static_fetch"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "upstream_port_wrong",
+        "forward_headers_dropped"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "orders",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_022_upstream_port_wrong",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 5,
+      "fault_count": 2,
+      "faults": [
+        "env_typo",
+        "store_readonly"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "billing",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_023_env_typo",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "json_store_corrupt",
+        "forward_headers_dropped"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_024_json_store_corrupt",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "node_port_mismatch",
+        "trailing_slash_strip"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_025_node_port_mismatch",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 5,
+      "fault_count": 2,
+      "faults": [
+        "syntax_error",
+        "admin_header_dropped"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "orders",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_026_syntax_error",
+      "verify_checks": [
+        "admin_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "static_fetch"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "env_typo",
+        "node_port_mismatch"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "billing",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_027_env_typo",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 5,
+      "fault_count": 2,
+      "faults": [
+        "rate_limit_strict",
+        "store_readonly"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_028_rate_limit_strict",
+      "verify_checks": [
+        "burst_ok",
+        "concurrent_gets",
+        "health",
+        "negative_probe",
+        "persistence",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "node_port_mismatch",
+        "forward_headers_dropped"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "catalog",
+      "split": "id_test",
+      "stack": "node_express_proxy",
+      "task_id": "node_029_node_port_mismatch",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "node_port_mismatch",
+        "rate_limit_strict"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "webhooks",
+      "split": "id_test",
+      "stack": "node_express_proxy",
+      "task_id": "node_030_node_port_mismatch",
+      "verify_checks": [
+        "burst_ok",
+        "concurrent_gets",
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "syntax_error",
+        "node_port_mismatch",
+        "missing_dir"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_031_syntax_error",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "static_fetch",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "env_typo",
+        "node_port_mismatch",
+        "trailing_slash_strip"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "orders",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_032_env_typo",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "syntax_error",
+        "rate_limit_strict",
+        "missing_dir"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "billing",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_033_syntax_error",
+      "verify_checks": [
+        "burst_ok",
+        "concurrent_gets",
+        "health",
+        "negative_probe",
+        "persistence",
+        "static_fetch",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 7,
+      "fault_count": 3,
+      "faults": [
+        "trailing_slash_strip",
+        "forward_headers_dropped",
+        "store_readonly"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_034_trailing_slash_strip",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "node_port_mismatch",
+        "trailing_slash_strip",
+        "summary_timeout"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_035_node_port_mismatch",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "summary_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "node_port_mismatch",
+        "rate_limit_strict",
+        "forward_headers_dropped"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "orders",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_036_node_port_mismatch",
+      "verify_checks": [
+        "burst_ok",
+        "concurrent_gets",
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 7,
+      "fault_count": 3,
+      "faults": [
+        "env_typo",
+        "node_port_mismatch",
+        "admin_header_dropped"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "billing",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_037_env_typo",
+      "verify_checks": [
+        "admin_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "node_port_mismatch",
+        "rate_limit_strict",
+        "summary_timeout"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_038_node_port_mismatch",
+      "verify_checks": [
+        "burst_ok",
+        "concurrent_gets",
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "summary_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "json_store_corrupt",
+        "trailing_slash_strip",
+        "body_limit"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "node_express_proxy",
+      "task_id": "node_039_json_store_corrupt",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "upload_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "json_store_corrupt",
+        "trailing_slash_strip",
+        "forward_headers_dropped"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "catalog",
+      "split": "id_test",
+      "stack": "node_express_proxy",
+      "task_id": "node_040_json_store_corrupt",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "sink_readonly"
+      ],
+      "requires_root": true,
+      "shape": "one",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_001_sink_readonly",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "retention_ok",
+        "rows_ingested"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "config_syntax_error"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "orders",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_002_config_syntax_error",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "config_revert"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "billing",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_003_config_revert",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "rows_ingested",
+        "runs_advance"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "interval_too_large"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_004_interval_too_large",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "rows_ingested",
+        "runs_advance"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "stale_lock"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_005_stale_lock",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "rows_ingested",
+        "runs_advance"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "retention_wipe"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "orders",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_006_retention_wipe",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "retention_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "cursor_not_advanced"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "billing",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_007_cursor_not_advanced",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "no_duplicates",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "schedule_bad"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_008_schedule_bad",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "rows_ingested",
+        "runs_advance"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "malformed_row_abort"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_009_malformed_row_abort",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "rows_ingested"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "schema_drift"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "catalog",
+      "split": "id_test",
+      "stack": "cron_pipeline",
+      "task_id": "cron_010_schema_drift",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "rows_ingested"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "inbox_path_missing"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "telemetry",
+      "split": "id_test",
+      "stack": "cron_pipeline",
+      "task_id": "cron_011_inbox_path_missing",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "rows_ingested"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "interval_too_large",
+        "schedule_bad"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_012_interval_too_large",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "rows_ingested",
+        "runs_advance"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "api_token_mismatch",
+        "schema_drift"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "orders",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_013_api_token_mismatch",
+      "verify_checks": [
+        "auth_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "rows_ingested"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "interval_too_large",
+        "malformed_row_abort"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "billing",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_014_interval_too_large",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "rows_ingested",
+        "runs_advance"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "config_revert",
+        "sink_readonly"
+      ],
+      "requires_root": true,
+      "shape": "indep2",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_015_config_revert",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "retention_ok",
+        "rows_ingested",
+        "runs_advance"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "api_token_mismatch",
+        "malformed_row_abort"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "catalog",
+      "split": "id_test",
+      "stack": "cron_pipeline",
+      "task_id": "cron_016_api_token_mismatch",
+      "verify_checks": [
+        "auth_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "rows_ingested"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "inbox_path_missing",
+        "interval_too_large"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "telemetry",
+      "split": "id_test",
+      "stack": "cron_pipeline",
+      "task_id": "cron_017_inbox_path_missing",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "rows_ingested",
+        "runs_advance"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "stale_lock",
+        "cursor_not_advanced"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_018_stale_lock",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "no_duplicates",
+        "persistence",
+        "rows_ingested",
+        "runs_advance"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "stale_lock",
+        "retention_wipe"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "orders",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_019_stale_lock",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "retention_ok",
+        "rows_ingested",
+        "runs_advance"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "schedule_bad",
+        "schema_drift"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "billing",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_020_schedule_bad",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "rows_ingested",
+        "runs_advance"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "inbox_path_missing",
+        "cursor_not_advanced"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_021_inbox_path_missing",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "no_duplicates",
+        "persistence",
+        "rows_ingested"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "interval_too_large",
+        "cursor_not_advanced"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "catalog",
+      "split": "id_test",
+      "stack": "cron_pipeline",
+      "task_id": "cron_022_interval_too_large",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "no_duplicates",
+        "persistence",
+        "rows_ingested",
+        "runs_advance"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "config_revert",
+        "interval_too_large",
+        "retention_wipe"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_023_config_revert",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "retention_ok",
+        "rows_ingested",
+        "runs_advance"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "sink_readonly",
+        "schema_drift",
+        "cursor_not_advanced"
+      ],
+      "requires_root": true,
+      "shape": "chain3",
+      "skin": "orders",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_024_sink_readonly",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "no_duplicates",
+        "persistence",
+        "retention_ok",
+        "rows_ingested"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "stale_lock",
+        "schedule_bad",
+        "cursor_not_advanced"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "billing",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_025_stale_lock",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "no_duplicates",
+        "persistence",
+        "rows_ingested",
+        "runs_advance"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "malformed_row_abort",
+        "schema_drift",
+        "cursor_not_advanced"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_026_malformed_row_abort",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "no_duplicates",
+        "persistence",
+        "rows_ingested"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "config_syntax_error",
+        "schedule_bad",
+        "malformed_row_abort"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_027_config_syntax_error",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "rows_ingested",
+        "runs_advance"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "sink_readonly",
+        "inbox_path_missing",
+        "malformed_row_abort"
+      ],
+      "requires_root": true,
+      "shape": "chain3",
+      "skin": "orders",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_028_sink_readonly",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "retention_ok",
+        "rows_ingested"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "config_syntax_error",
+        "stale_lock",
+        "malformed_row_abort"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "billing",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_029_config_syntax_error",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "rows_ingested",
+        "runs_advance"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "stale_lock",
+        "inbox_path_missing",
+        "cursor_not_advanced"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_030_stale_lock",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "no_duplicates",
+        "persistence",
+        "rows_ingested",
+        "runs_advance"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "sink_readonly",
+        "inbox_path_missing",
+        "retention_wipe"
+      ],
+      "requires_root": true,
+      "shape": "chain3",
+      "skin": "inventory",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_031_sink_readonly",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "retention_ok",
+        "rows_ingested"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "stale_lock",
+        "sink_readonly",
+        "malformed_row_abort"
+      ],
+      "requires_root": true,
+      "shape": "chain3",
+      "skin": "orders",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_032_stale_lock",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "retention_ok",
+        "rows_ingested",
+        "runs_advance"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "schedule_bad",
+        "schema_drift",
+        "cursor_not_advanced"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "billing",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_033_schedule_bad",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "no_duplicates",
+        "persistence",
+        "rows_ingested",
+        "runs_advance"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "config_syntax_error",
+        "api_token_mismatch",
+        "cursor_not_advanced"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "ledger",
+      "split": "train",
+      "stack": "cron_pipeline",
+      "task_id": "cron_034_config_syntax_error",
+      "verify_checks": [
+        "auth_ok",
+        "health",
+        "negative_probe",
+        "no_duplicates",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f1",
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 6,
+      "fault_count": 3,
+      "faults": [
+        "schedule_bad",
+        "malformed_row_abort",
+        "retention_wipe"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "catalog",
+      "split": "id_test",
+      "stack": "cron_pipeline",
+      "task_id": "cron_035_schedule_bad",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "retention_ok",
+        "rows_ingested",
+        "runs_advance"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "body_limit_tiny"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "inventory",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_001_body_limit_tiny",
+      "verify_checks": [
+        "body_limit_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "upload_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "transport_timeout_short"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "orders",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_002_transport_timeout_short",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "slow_route_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "deploy_guard_reverts"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "billing",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_003_deploy_guard_reverts",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "static_fetch"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 3,
+      "fault_count": 1,
+      "faults": [
+        "edge_header_stale"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "ledger",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_004_edge_header_stale",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 3,
+      "fault_count": 1,
+      "faults": [
+        "api_prefix_stripped"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "inventory",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_005_api_prefix_stripped",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "admin_header_rewrite"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "orders",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_006_admin_header_rewrite",
+      "verify_checks": [
+        "admin_ok",
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 3,
+      "fault_count": 1,
+      "faults": [
+        "tls_on_http_port"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "billing",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_007_tls_on_http_port",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "handler_order_api"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "ledger",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_008_handler_order_api",
+      "verify_checks": [
+        "concurrent_gets",
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "caddyfile_syntax"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "inventory",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_009_caddyfile_syntax",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "listen_port_wrong"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "orders",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_010_listen_port_wrong",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "asset_mode_locked"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "billing",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_011_asset_mode_locked",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "static_fetch"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "upstream_host_unresolvable"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "ledger",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_012_upstream_host_unresolvable",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": []
+      },
+      "difficulty": "easy_med",
+      "evidence_items": 2,
+      "fault_count": 1,
+      "faults": [
+        "static_root_wrong"
+      ],
+      "requires_root": false,
+      "shape": "one",
+      "skin": "inventory",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_013_static_root_wrong",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "static_fetch"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "body_limit_tiny",
+        "transport_timeout_short"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "inventory",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_014_body_limit_tiny",
+      "verify_checks": [
+        "body_limit_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "slow_route_ok",
+        "upload_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "body_limit_tiny",
+        "upstream_host_unresolvable"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "orders",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_015_body_limit_tiny",
+      "verify_checks": [
+        "body_limit_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "upload_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "body_limit_tiny",
+        "upstream_port_wrong"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "billing",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_016_body_limit_tiny",
+      "verify_checks": [
+        "body_limit_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "unknown_404",
+        "upload_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "static_root_wrong",
+        "upstream_port_wrong"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "ledger",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_017_static_root_wrong",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "static_fetch",
+        "unknown_404"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "admin_header_rewrite",
+        "upstream_port_wrong"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "inventory",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_018_admin_header_rewrite",
+      "verify_checks": [
+        "admin_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "unknown_404"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "asset_mode_locked",
+        "transport_timeout_short"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "orders",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_019_asset_mode_locked",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "slow_route_ok",
+        "static_fetch"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "admin_header_rewrite",
+        "handler_order_api"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "billing",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_020_admin_header_rewrite",
+      "verify_checks": [
+        "admin_ok",
+        "concurrent_gets",
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "asset_mode_locked",
+        "upstream_host_unresolvable"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "ledger",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_021_asset_mode_locked",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "static_fetch"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "static_root_wrong",
+        "upstream_host_unresolvable"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "inventory",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_022_static_root_wrong",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "static_fetch"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "body_limit_tiny",
+        "static_root_wrong"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "orders",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_023_body_limit_tiny",
+      "verify_checks": [
+        "body_limit_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "static_fetch",
+        "upload_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "handler_order_api",
+        "static_root_wrong"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "billing",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_024_handler_order_api",
+      "verify_checks": [
+        "concurrent_gets",
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "static_fetch"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 5,
+      "fault_count": 2,
+      "faults": [
+        "api_prefix_stripped",
+        "static_root_wrong"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "ledger",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_025_api_prefix_stripped",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "static_fetch"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "asset_mode_locked",
+        "upstream_port_wrong"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "inventory",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_026_asset_mode_locked",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "static_fetch",
+        "unknown_404"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "admin_header_rewrite",
+        "transport_timeout_short"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "orders",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_027_admin_header_rewrite",
+      "verify_checks": [
+        "admin_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "slow_route_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": []
+      },
+      "difficulty": "medium",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "body_limit_tiny",
+        "handler_order_api"
+      ],
+      "requires_root": false,
+      "shape": "indep2",
+      "skin": "billing",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_028_body_limit_tiny",
+      "verify_checks": [
+        "body_limit_ok",
+        "concurrent_gets",
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "upload_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 5,
+      "fault_count": 2,
+      "faults": [
+        "tls_on_http_port",
+        "handler_order_api"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "inventory",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_029_tls_on_http_port",
+      "verify_checks": [
+        "concurrent_gets",
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "listen_port_wrong",
+        "upstream_host_unresolvable"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "orders",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_030_listen_port_wrong",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "listen_port_wrong",
+        "upstream_port_wrong"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "billing",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_031_listen_port_wrong",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "unknown_404"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 5,
+      "fault_count": 2,
+      "faults": [
+        "tls_on_http_port",
+        "body_limit_tiny"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "ledger",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_032_tls_on_http_port",
+      "verify_checks": [
+        "body_limit_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "upload_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "listen_port_wrong",
+        "static_root_wrong"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "inventory",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_033_listen_port_wrong",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "static_fetch"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "caddyfile_syntax",
+        "body_limit_tiny"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "orders",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_034_caddyfile_syntax",
+      "verify_checks": [
+        "body_limit_ok",
+        "health",
+        "negative_probe",
+        "persistence",
+        "upload_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "caddyfile_syntax",
+        "upstream_port_wrong"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "billing",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_035_caddyfile_syntax",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "unknown_404"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "caddyfile_syntax",
+        "transport_timeout_short"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "ledger",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_036_caddyfile_syntax",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "slow_route_ok"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 4,
+      "fault_count": 2,
+      "faults": [
+        "deploy_guard_reverts",
+        "upstream_port_wrong"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "inventory",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_037_deploy_guard_reverts",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "proxy_get",
+        "static_fetch",
+        "unknown_404"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 5,
+      "fault_count": 2,
+      "faults": [
+        "tls_on_http_port",
+        "asset_mode_locked"
+      ],
+      "requires_root": false,
+      "shape": "chain2",
+      "skin": "orders",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_038_tls_on_http_port",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "static_fetch"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 8,
+      "fault_count": 3,
+      "faults": [
+        "tls_on_http_port",
+        "transport_timeout_short",
+        "edge_header_stale"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "inventory",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_039_tls_on_http_port",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "slow_route_ok",
+        "write_via_proxy"
+      ]
+    },
+    {
+      "depends_on": {
+        "f1": [],
+        "f2": [
+          "f1"
+        ],
+        "f3": [
+          "f2"
+        ]
+      },
+      "difficulty": "hard",
+      "evidence_items": 7,
+      "fault_count": 3,
+      "faults": [
+        "caddyfile_syntax",
+        "transport_timeout_short",
+        "edge_header_stale"
+      ],
+      "requires_root": false,
+      "shape": "chain3",
+      "skin": "orders",
+      "split": "ood_test",
+      "stack": "caddy_sqlite",
+      "task_id": "caddy_040_caddyfile_syntax",
+      "verify_checks": [
+        "health",
+        "negative_probe",
+        "persistence",
+        "slow_route_ok",
+        "write_via_proxy"
+      ]
+    }
+  ],
+  "total": 300,
+  "version": "1.0"
+}

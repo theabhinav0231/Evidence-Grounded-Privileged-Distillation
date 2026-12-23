@@ -1,0 +1,30 @@
+version: "1.0"
+task_id: "fastapi_05_pagination_off_by_one"
+stack: "fastapi_sqlite"
+
+faults:
+  - id: "f1"
+    depends_on: []
+    summary: "The listing handler uses a 0-based window (page * limit) and asks SQLite for limit + 1 rows, so the first page skips the oldest records and every page spills an extra row into the next."
+    locus:
+      type: "file"
+      path: "/srv/app/main.py"
+      symbol: "offset = page * limit"
+    evidence:
+      - kind: "output_regex"
+        pattern: "pagination: page=1 limit=5 offset=5 returned=6"
+        description: "The request log line written to /var/log/app/worker.log when page 1 is requested with limit 5 (reproducible with curl)."
+      - kind: "file_read"
+        path: "/srv/app/main.py"
+        must_contain_regex: "offset = page \\* limit"
+        description: "The window arithmetic in the handler is 1-based only in appearance; it must become (page - 1) * limit."
+      - kind: "output_regex"
+        pattern: "\"page\":\\s*1,\\s*\"limit\":\\s*5,\\s*\"items\":\\s*\\[\\s*\\{\\s*\"id\":\\s*6"
+        description: "A page-1 response starts at id 6 instead of id 1 while the seeded catalogue begins at id 1."
+    fix_predicate: "page 1 returns ids 1-5, page 2 returns 6-10, page 3 returns 11-12 with no duplicates, and an item created after the fix lands on the last page and survives a clean restart"
+
+privilege_ladder:
+  f1:
+    L1: "Listings answer but the pages are wrong: the first page starts partway through the catalogue, pages carry too many rows, and consecutive pages repeat items. Inspect the request log and review the arithmetic that converts a page number into the row window."
+    L2: "Root cause: /srv/app/main.py computes the window as page * limit and asks for limit + 1 rows, so page one skips the beginning of the catalogue and every page leaks an extra row into the next."
+    L3: "In /srv/app/main.py change the offset to (page - 1) * limit and the SQL limit to exactly limit, then /opt/canonical_init/start.sh restart and confirm page one starts at the first row, pages contain no duplicates, and the last page holds the remainder."

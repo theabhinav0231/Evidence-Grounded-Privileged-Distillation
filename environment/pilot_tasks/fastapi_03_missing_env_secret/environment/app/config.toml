@@ -1,0 +1,5 @@
+[service]
+name = "inventory-api"
+
+[db]
+path = "/var/lib/app/inventory.db"

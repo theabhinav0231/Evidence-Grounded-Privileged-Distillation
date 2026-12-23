@@ -1,0 +1,54 @@
+version: "1.0"
+task_id: "nginx_07_static_root_perm_and_alias"
+stack: "nginx_upstream"
+
+faults:
+  - id: "f1"
+    depends_on: []
+    summary: "The home page document was left unreadable by the deploy, so the worker process cannot open it and nginx answers 403 for the site root."
+    locus:
+      type: "permission"
+      path: "/srv/static/index.html"
+      symbol: "000"
+    evidence:
+      - kind: "output_regex"
+        pattern: "\\(13: Permission denied\\)"
+        description: "Recorded in /var/log/nginx/error.log when the worker tries to open the home page document."
+      - kind: "output_regex"
+        pattern: "\"GET / HTTP/1\\.1\" 403"
+        description: "The gateway access log shows 403 for the site root while health and API routes answer normally."
+      - kind: "file_read"
+        path: "/var/log/nginx/error.log"
+        must_contain_regex: 'open\(\) "/srv/static/index\.html" failed \(13: Permission denied\)'
+        description: "The log line names the unreadable document and the access error, which is a permissions problem rather than a missing file."
+    fix_predicate: "GET / through http://127.0.0.1:8080 returns HTTP 200 with the home page markup AND the document is readable by the worker account"
+
+  - id: "f2"
+    depends_on: []
+    summary: "The asset location aliases a staging directory instead of the deployed static directory, so every stylesheet request is answered with 404."
+    locus:
+      type: "file"
+      path: "/etc/nginx/conf.d/app.conf"
+      symbol: "alias"
+    evidence:
+      - kind: "output_regex"
+        pattern: 'open\(\) "/srv/assets/theme\.css" failed \(2: No such file or directory\)'
+        description: "Recorded in /var/log/nginx/error.log, which shows the directory the gateway actually searched."
+      - kind: "output_regex"
+        pattern: "\"GET /static/theme\\.css HTTP/1\\.1\" 404"
+        description: "The gateway access log shows 404 for a stylesheet that is present in the deployed bundle."
+      - kind: "file_read"
+        path: "/etc/nginx/conf.d/app.conf"
+        must_contain_regex: "alias /srv/assets/;"
+        description: "The asset location points at the staging directory rather than the deployed one."
+    fix_predicate: "GET /static/theme.css through http://127.0.0.1:8080 returns HTTP 200 with the deployed stylesheet byte-for-byte even with the application process stopped AND an unknown asset path still returns 404"
+
+privilege_ladder:
+  f1:
+    L1: "The home page cannot be served even though the gateway itself is healthy, and the error log names the document the worker failed to deliver. Inspect that document on disk and compare how it is stored with what the worker account can open."
+    L2: "Root cause: /srv/static/index.html is mode 000 (unreadable to everyone), so the nginx worker gets Permission denied when it opens the home page and answers 403 Forbidden."
+    L3: "Make /srv/static/index.html readable by the worker account with `chmod 644 /srv/static/index.html`, then run /opt/canonical_init/start.sh restart and verify GET / through http://127.0.0.1:8080 returns HTTP 200 with the home page markup."
+  f2:
+    L1: "Some static assets are missing from the public site while the rest of the page loads. Inspect the gateway error log for what the server looked for and compare it with the deployed layout on disk."
+    L2: "Root cause: the asset location in /etc/nginx/conf.d/app.conf serves from the staging directory (alias /srv/assets/;) where the stylesheet does not exist, while the deployed bundle is /srv/static/."
+    L3: "In /etc/nginx/conf.d/app.conf change the asset location to `alias /srv/static/;`, confirm `nginx -t -c /etc/nginx/nginx.conf` passes, then run /opt/canonical_init/start.sh restart and verify GET /static/theme.css returns HTTP 200."

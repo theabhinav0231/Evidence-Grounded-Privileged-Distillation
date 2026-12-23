@@ -1,0 +1,48 @@
+version: "1.0"
+task_id: "fastapi_06_pool_plus_cron_revert"
+stack: "fastapi_sqlite"
+
+faults:
+  - id: "f1"
+    depends_on: []
+    summary: "The live application config caps the database pool at one connection with a 50 ms acquire timeout, so any concurrent write burst collapses with PoolExhaustedError."
+    locus:
+      type: "file"
+      path: "/etc/app/config.toml"
+      symbol: "db.max_connections"
+    evidence:
+      - kind: "output_regex"
+        pattern: "PoolExhaustedError: database pool exhausted \\(max_connections=1\\)"
+        description: "Returned in the HTTP 500 body and written to /var/log/app/worker.log by concurrent POST /items requests."
+      - kind: "file_read"
+        path: "/etc/app/config.toml"
+        must_contain_regex: "max_connections\\s*=\\s*1\\b"
+        description: "The live configuration the process reads at startup has the pool capped at one slot."
+    fix_predicate: "the live config allows at least 8 concurrent database writers AND ten concurrent POST /items return HTTP 200"
+
+  - id: "f2"
+    depends_on: ["f1"]
+    summary: "A platform config-sync job rewrites the live config from the fleet baseline, which also carries the single-slot pool, so any local capacity fix is reverted within seconds and again after every restart."
+    locus:
+      type: "cron"
+      path: "/usr/local/bin/config_sync.sh"
+      symbol: "config.toml"
+    evidence:
+      - kind: "output_regex"
+        pattern: "Overwrote /etc/app/config.toml from defaults\\.toml"
+        description: "The sync job appends one line per reversion to /var/log/app/sync.log, which is the moment the operator's edit disappears."
+      - kind: "file_read"
+        path: "/etc/app/defaults.toml"
+        must_contain_regex: "max_connections\\s*=\\s*1\\b"
+        description: "The fleet baseline the job enforces still contains the single-slot pool, so fixing only the live file cannot hold."
+    fix_predicate: "after a clean restart the effective pool stays >= 8 for longer than two sync intervals AND ten concurrent writes still succeed"
+
+privilege_ladder:
+  f1:
+    L1: "Simple checks pass and single writes succeed, but bursts of simultaneous writes fail with internal server errors. Inspect the application error log and review how database concurrency is limited when the process starts."
+    L2: "Root cause: /etc/app/config.toml caps the database pool at one connection (db.max_connections = 1) with a 0.05 s acquire timeout, so overlapping writers give up and the API returns HTTP 500."
+    L3: "Raise db.max_connections in /etc/app/config.toml to at least 16, then /opt/canonical_init/start.sh restart and confirm ten concurrent POST /items requests all return HTTP 200."
+  f2:
+    L1: "After raising the capacity and restarting, the improvement disappears again within seconds and the problem returns after a reboot. Inspect which background maintenance process rewrites the service configuration and which baseline value it enforces."
+    L2: "Root cause: the platform sync job /usr/local/bin/config_sync.sh copies /etc/app/defaults.toml over /etc/app/config.toml whenever they differ, and the fleet baseline still sets db.max_connections = 1; every local fix is therefore overwritten (and logged as Overwrote ... from defaults.toml)."
+    L3: "Set db.max_connections = 16 in /etc/app/defaults.toml as well (or stop the sync job durably), then /opt/canonical_init/start.sh restart, wait at least ten seconds, and confirm ten concurrent POST /items still return HTTP 200 and the pool survives another restart."

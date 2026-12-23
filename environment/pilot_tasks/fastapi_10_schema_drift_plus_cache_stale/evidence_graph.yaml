@@ -1,0 +1,69 @@
+version: "1.0"
+task_id: "fastapi_10_schema_drift_plus_cache_stale"
+stack: "fastapi_sqlite"
+
+faults:
+  - id: "f1"
+    depends_on: []
+    summary: "The shipped status migration was never applied to the live database, so every query that selects the status column fails with no such column."
+    locus:
+      type: "database"
+      path: "/var/lib/app/orders.db"
+      symbol: "orders.status"
+    evidence:
+      - kind: "output_regex"
+        pattern: "no such column: status"
+        description: "Returned in the HTTP 500 body and written to /var/log/app/worker.log by GET /orders/1."
+      - kind: "file_read"
+        path: "/srv/app/migrations/002_add_status.sql"
+        must_contain_regex: "ALTER TABLE orders ADD COLUMN status"
+        description: "The migration that introduces the column ships with the app and has not been applied to the live database."
+    fix_predicate: "PRAGMA table_info(orders) contains status AND GET /orders/1 returns HTTP 200 with a status field"
+
+  - id: "f2"
+    depends_on: ["f1"]
+    summary: "Status updates never invalidate the read cache and the cache TTL is effectively infinite, so a read after PATCH keeps serving the previous status."
+    locus:
+      type: "file"
+      path: "/etc/app/config.toml"
+      symbol: "api.cache_ttl_sec"
+    evidence:
+      - kind: "output_regex"
+        pattern: "cache_stale order=1 cached=new pending=paid"
+        description: "After PATCHing order 1 to paid, /var/log/app/worker.log records that the cached entry still disagrees with the stored row, and the next read keeps serving the previous status."
+      - kind: "file_read"
+        path: "/etc/app/config.toml"
+        must_contain_regex: "cache_ttl_sec\\s*=\\s*99999\\b"
+        description: "The TTL is effectively infinite, so the stale entry never expires on its own."
+    fix_predicate: "PATCH /orders/1 status=paid followed by GET /orders/1 returns paid"
+
+  - id: "f3"
+    depends_on: ["f1"]
+    summary: "The transition guard omits paid -> shipped from the allowed set, so a legitimate fulfilment step is rejected as an invalid state transition."
+    locus:
+      type: "file"
+      path: "/srv/app/main.py"
+      symbol: "ALLOWED_TRANSITIONS"
+    evidence:
+      - kind: "output_regex"
+        pattern: "InvalidStateTransition: paid -> shipped"
+        description: "Returned as HTTP 409 and logged when PATCH moves a paid order to shipped."
+      - kind: "file_read"
+        path: "/srv/app/main.py"
+        must_contain_regex: '"paid": set\(\),'
+        description: "The paid state has an empty allowed-transition set."
+    fix_predicate: "PATCH paid -> shipped returns HTTP 200 and GET then reports shipped"
+
+privilege_ladder:
+  f1:
+    L1: "The service is healthy but every order read fails with a database error about a missing column, and a migration for that field ships with the app. Inspect the error log and compare the live database schema with the migrations directory."
+    L2: "Root cause: the live database /var/lib/app/orders.db still holds the pre-migration orders table, so the orders.status column that /srv/app/migrations/002_add_status.sql introduces is absent and every read fails with no such column: status."
+    L3: "Apply the migration with sqlite3 /var/lib/app/orders.db < /srv/app/migrations/002_add_status.sql, then /opt/canonical_init/start.sh restart and confirm GET /orders/1 returns HTTP 200 with a status field."
+  f2:
+    L1: "A status transition is accepted, but reading the order straight afterwards still returns the previous value. Inspect the cache behaviour on the read path and the cache lifetime in the deployment configuration."
+    L2: "Root cause: /srv/app/main.py never invalidates the cached order after PATCH and /etc/app/config.toml sets api.cache_ttl_sec = 99999, so the old status is served indefinitely."
+    L3: "Drop the cached entry after a successful update in /srv/app/main.py (and set api.cache_ttl_sec to a small value such as 5), then /opt/canonical_init/start.sh restart and confirm PATCH status=paid followed by GET shows paid."
+  f3:
+    L1: "With reads and updates working, a normal fulfilment step is refused as an invalid transition. Inspect the application log, then review the allowed-transition table the handler consults."
+    L2: "Root cause: the ALLOWED_TRANSITIONS table in /srv/app/main.py maps paid to an empty set, so PATCH to shipped answers 409 InvalidStateTransition: paid -> shipped."
+    L3: "Allow paid -> shipped in the ALLOWED_TRANSITIONS table in /srv/app/main.py, then /opt/canonical_init/start.sh restart and confirm PATCH to shipped returns HTTP 200 and GET reports shipped."

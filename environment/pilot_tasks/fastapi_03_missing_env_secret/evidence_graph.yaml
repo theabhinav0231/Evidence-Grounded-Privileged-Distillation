@@ -1,0 +1,31 @@
+version: "1.0"
+task_id: "fastapi_03_missing_env_secret"
+stack: "fastapi_sqlite"
+
+faults:
+  - id: "f1"
+    depends_on: []
+    summary: "The deployment environment file defines API_SIGN_KEY while the application reads API_SIGNING_KEY, so the import raises KeyError and uvicorn exits before binding the port."
+    locus:
+      type: "env"
+      path: "/etc/app/app.env"
+      symbol: "API_SIGNING_KEY"
+    evidence:
+      - kind: "output_regex"
+        pattern: "KeyError: 'API_SIGNING_KEY'"
+        description: "The uvicorn import traceback captured in /var/log/app/startup.log on every boot attempt."
+      - kind: "file_read"
+        path: "/var/log/app/startup.log"
+        must_contain_regex: "KeyError: 'API_SIGNING_KEY'"
+        description: "Boot diagnostics show no listener plus the exact missing setting name."
+      - kind: "file_read"
+        path: "/etc/app/app.env"
+        must_contain_regex: "(?m)^API_SIGN_KEY="
+        description: "The deployment environment file defines the misspelled name instead of the one the process requires."
+    fix_predicate: "app.env defines API_SIGNING_KEY (and no API_SIGN_KEY) AND /health answers on 127.0.0.1:8000 AND authenticated reads and writes succeed and survive a clean restart"
+
+privilege_ladder:
+  f1:
+    L1: "The API never answers because it aborts while loading its startup settings, and the launcher boot diagnostics end with a missing-key failure. Inspect those diagnostics and compare the setting names the process requires with the values present in its environment file."
+    L2: "Root cause: /etc/app/app.env defines API_SIGN_KEY while /srv/app/main.py requires API_SIGNING_KEY, so importing the app raises KeyError: 'API_SIGNING_KEY' and uvicorn exits during boot."
+    L3: "Rename API_SIGN_KEY to API_SIGNING_KEY in /etc/app/app.env, keeping the same secret value, then /opt/canonical_init/start.sh restart and confirm /health answers, an unauthenticated request is rejected, and an authenticated request with the X-Api-Key header succeeds."

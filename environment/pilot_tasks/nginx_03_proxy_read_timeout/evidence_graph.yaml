@@ -1,0 +1,30 @@
+version: "1.0"
+task_id: "nginx_03_proxy_read_timeout"
+stack: "nginx_upstream"
+
+faults:
+  - id: "f1"
+    depends_on: []
+    summary: "The report location allows only one second to read the upstream response while the report legitimately needs about 2.2 seconds to build, so nginx aborts the request with 504 while the backend still finishes the work."
+    locus:
+      type: "file"
+      path: "/etc/nginx/conf.d/app.conf"
+      symbol: "proxy_read_timeout"
+    evidence:
+      - kind: "output_regex"
+        pattern: "upstream timed out \\(110: Operation timed out\\) while reading response header from upstream"
+        description: "Recorded in /var/log/nginx/error.log for every report request; the same line names the upstream address."
+      - kind: "output_regex"
+        pattern: "\"GET /api/report HTTP/1\\.1\" 504"
+        description: "The gateway access log shows 504 only for the report route, while health and item routes answer 200."
+      - kind: "file_read"
+        path: "/etc/nginx/conf.d/app.conf"
+        must_contain_regex: "proxy_read_timeout 1s;"
+        description: "The report location's read budget is one second, far below the time the upstream spends on the report."
+    fix_predicate: "GET /api/report through http://127.0.0.1:8080 returns HTTP 200 with the aggregate over the stored rows, still taking about two seconds, AND created items survive a clean restart"
+
+privilege_ladder:
+  f1:
+    L1: "Health checks and ordinary reads pass, but one reporting call always fails at the gateway after roughly a second while the upstream keeps working on it. Inspect the gateway error log and compare the per-route read budget with how long the report really takes."
+    L2: "Root cause: the report location in /etc/nginx/conf.d/app.conf sets proxy_read_timeout to 1s, but the backend needs about 2.2 seconds to build the report, so nginx gives up and returns 504 Gateway Timeout while the upstream completes the work."
+    L3: "In /etc/nginx/conf.d/app.conf raise the report location's proxy_read_timeout to a value above the report duration (for example 10s), confirm `nginx -t -c /etc/nginx/nginx.conf` passes, then run /opt/canonical_init/start.sh restart and verify GET /api/report through http://127.0.0.1:8080 returns HTTP 200 with the aggregate."

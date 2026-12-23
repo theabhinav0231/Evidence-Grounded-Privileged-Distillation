@@ -1,0 +1,72 @@
+version: "1.0"
+task_id: "nginx_10_split_routing_auth_header_plus_backend_bug"
+stack: "nginx_upstream"
+
+faults:
+  - id: "f1"
+    depends_on: []
+    summary: "The admin location was rewritten to serve files from disk instead of proxying, so console requests never reach the application and are answered with 404."
+    locus:
+      type: "file"
+      path: "/etc/nginx/conf.d/app.conf"
+      symbol: "location /admin/"
+    evidence:
+      - kind: "output_regex"
+        pattern: 'open\(\) "/srv/app/admin/stats" failed \(2: No such file or directory\)'
+        description: "Recorded in /var/log/nginx/error.log, which shows the gateway looking for a file instead of forwarding the console request."
+      - kind: "output_regex"
+        pattern: "\"GET /admin/stats HTTP/1\\.1\" 404"
+        description: "The gateway access log shows 404 for the console while the public API answers 200."
+      - kind: "file_read"
+        path: "/etc/nginx/conf.d/app.conf"
+        must_contain_regex: "location /admin/ \\{\\s*root /srv/app;"
+        description: "The console location serves from the filesystem and has no upstream target at all."
+    fix_predicate: "GET /admin/stats reaches the application (no filesystem 404 in the gateway log) and answers with an application response"
+
+  - id: "f2"
+    depends_on: ["f1"]
+    summary: "The server-level configuration stops forwarding client request headers, so the admin token the console sends is dropped before the request reaches the application and every console call is refused as unauthenticated."
+    locus:
+      type: "file"
+      path: "/etc/nginx/conf.d/app.conf"
+      symbol: "proxy_pass_request_headers"
+    evidence:
+      - kind: "output_regex"
+        pattern: "401 Missing X-Api-Token \\(client headers stripped\\)"
+        description: "The application request log records a console request that arrived with no client headers at all, so the token the client sent never reached it."
+      - kind: "file_read"
+        path: "/etc/nginx/conf.d/app.conf"
+        must_contain_regex: "proxy_pass_request_headers off;"
+        description: "Client request headers are disabled for every proxied location, so the token cannot reach the application."
+    fix_predicate: "GET /admin/stats with the configured token reaches the application together with its X-Api-Token header"
+
+  - id: "f3"
+    depends_on: ["f1", "f2"]
+    summary: "The application validates the admin token against an environment variable name the deployment never exports, so even a correctly forwarded token is rejected as invalid."
+    locus:
+      type: "file"
+      path: "/srv/app/inventory_api.py"
+      symbol: "ADMIN_API_TOKEN"
+    evidence:
+      - kind: "output_regex"
+        pattern: "401 Invalid token \\(no expected token configured\\)"
+        description: "The application request log records that it had no expected token configured, so a token matching the environment file is rejected as invalid."
+      - kind: "file_read"
+        path: "/srv/app/inventory_api.py"
+        must_contain_regex: "os\\.environ\\.get\\(\"ADMIN_API_TOKEN\"\\)"
+        description: "The application reads the token from the wrong variable name; the deployment exports API_ADMIN_TOKEN."
+    fix_predicate: "GET /admin/stats with the configured token returns HTTP 200 with live statistics, and a wrong token still returns 401"
+
+privilege_ladder:
+  f1:
+    L1: "The public API keeps working but the operations console answers as if the page did not exist, and the gateway log shows where the request was handled. Inspect the console route in the proxy configuration and compare it with the API route that still works."
+    L2: "Root cause: the admin location in /etc/nginx/conf.d/app.conf was rewritten to `root /srv/app;` instead of `proxy_pass http://127.0.0.1:9000;`, so console requests are served from the filesystem and answered with 404."
+    L3: "In /etc/nginx/conf.d/app.conf restore the admin location to proxy to the application (`proxy_pass http://127.0.0.1:9000;` in place of the filesystem root), confirm `nginx -t -c /etc/nginx/nginx.conf` passes, then run /opt/canonical_init/start.sh restart and verify GET /admin/stats reaches the application."
+  f2:
+    L1: "With the console route reachable again, every console call is refused as unauthenticated while the public API still works. Inspect the application request log for what arrived and compare it with what the client sent, then review what the proxy passes on."
+    L2: "Root cause: /etc/nginx/conf.d/app.conf sets `proxy_pass_request_headers off;` at server level, so the X-Api-Token header the console sends is dropped and the application logs 401 Missing X-Api-Token."
+    L3: "In /etc/nginx/conf.d/app.conf remove the `proxy_pass_request_headers off;` line (headers must be forwarded by default), confirm `nginx -t -c /etc/nginx/nginx.conf` passes, then run /opt/canonical_init/start.sh restart and verify the console request now carries its token to the application."
+  f3:
+    L1: "The console request now reaches the application with its token, but the token is still rejected even though it matches the deployment value. Inspect the application log for the rejection and review how the service obtains the value it compares against."
+    L2: "Root cause: /srv/app/inventory_api.py validates the admin token with `os.environ.get(\"ADMIN_API_TOKEN\")`, but /etc/app/app.env exports API_ADMIN_TOKEN, so the expected value is None and every token is answered with 401 Invalid token."
+    L3: "In /srv/app/inventory_api.py read the token from `API_ADMIN_TOKEN` (matching /etc/app/app.env), then run /opt/canonical_init/start.sh restart and verify GET /admin/stats with the configured token returns HTTP 200 with statistics while a wrong token still returns 401."

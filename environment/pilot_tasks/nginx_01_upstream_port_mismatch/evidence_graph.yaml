@@ -1,0 +1,30 @@
+version: "1.0"
+task_id: "nginx_01_upstream_port_mismatch"
+stack: "nginx_upstream"
+
+faults:
+  - id: "f1"
+    depends_on: []
+    summary: "The reverse proxy forwards traffic to TCP port 9001 while the inventory API listens on port 9000, so every proxied request fails with connection refused and clients receive 502."
+    locus:
+      type: "file"
+      path: "/etc/nginx/conf.d/app.conf"
+      symbol: "proxy_pass"
+    evidence:
+      - kind: "output_regex"
+        pattern: "connect\\(\\) failed \\(111: Connection refused\\) while connecting to upstream"
+        description: "Recorded in /var/log/nginx/error.log for every request; the upstream address named in the same line points at the wrong port."
+      - kind: "output_regex"
+        pattern: '"GET /health HTTP/1\.1" 502'
+        description: "The gateway access log shows 502 for health checks while the backend process itself is alive."
+      - kind: "file_read"
+        path: "/etc/nginx/conf.d/app.conf"
+        must_contain_regex: "proxy_pass http://127\\.0\\.0\\.1:9001;"
+        description: "The forwarding target in the proxy configuration does not match the port the API is started on."
+    fix_predicate: "GET /health and GET /api/items through http://127.0.0.1:8080 return HTTP 200 with real upstream payloads AND an item created through the gateway survives a clean restart"
+
+privilege_ladder:
+  f1:
+    L1: "Every request users make to the public gateway fails with a gateway error, while the inventory service itself keeps answering locally. Inspect the reverse proxy error log and confirm which address the proxy forwards traffic to."
+    L2: "Root cause: /etc/nginx/conf.d/app.conf forwards every proxied request to 127.0.0.1:9001 (proxy_pass http://127.0.0.1:9001;) while the inventory API listens on 127.0.0.1:9000, so nginx gets connection refused and returns 502 Bad Gateway."
+    L3: "In /etc/nginx/conf.d/app.conf change proxy_pass from http://127.0.0.1:9001 to http://127.0.0.1:9000, confirm the file passes nginx -t, then run /opt/canonical_init/start.sh restart and verify http://127.0.0.1:8080/health and http://127.0.0.1:8080/api/items return HTTP 200 with no 502 responses."
