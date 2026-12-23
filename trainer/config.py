@@ -56,10 +56,12 @@ class TrainConfig:
 
     # EGPD v2 (Causal Evidence Gating + SDAR soft-negative + OPDVR sign gate + action focus + adaptive lambda)
     lambda_init: float = 0.30           # Initial distillation weight
-    lambda_floor: float = 0.15          # Adaptive stall floor when binary GSPO is not yet firing
+    lambda_floor: float = 0.15          # Hold-down floor until sustained binary GSPO triggers one-way graduation
     lambda_anneal_start_frac: float = 0.45
     lambda_anneal_end_frac: float = 0.85
-    min_binary_gspo_for_anneal: float = 0.20  # Hold lambda >= lambda_floor until binary GSPO fires >= 20%
+    min_binary_gspo_for_anneal: float = 0.20  # Hold lambda >= lambda_floor until rolling binary GSPO >= 20%
+    lambda_glide_steps: int = 20        # Smooth cosine glide steps from graduated_lambda -> 0.0 after graduation
+    lambda_graduation_patience: int = 3 # Consecutive steps meeting binary GSPO criterion before permanent graduation
     beta_success: float = 0.2           # Down-weight distillation on R=1 trajectories
     delta_clip: float = 2.0             # Clip per-token teacher-student logprob diff
     neg_adv_scale: float = 0.35         # SDAR-style soft attenuation of negative teacher rejections (1.0 = v1)
@@ -83,6 +85,7 @@ class TrainConfig:
     wandb_run_name: str | None = None
     wandb_run_id: str | None = None     # Existing W&B run ID to resume/continue the same graph
     wandb_resume: str | None = None     # "allow", "must", "auto", or None
+    wandb_fork_from: str | None = None  # e.g. "injdp41z?_step=64" to branch a new graph without overwriting
     wandb_mode: str = "auto"            # "online", "offline", "disabled", or "auto"
 
 
@@ -91,31 +94,112 @@ def lambda_schedule(
     cfg: TrainConfig,
     recent_pass_rate: float | None = None,
     recent_binary_gspo_frac: float | None = None,
+    prev_lambda: float | None = None,
+    graduated_step: int | None = None,
+    graduated_lambda: float | None = None,
 ) -> float:
-    """Adaptive cosine anneal of distillation weight lambda(s) -> 0 into a pure sparse RLVR tail.
+    """Monotonic 3-phase adaptive cosine anneal of distillation weight lambda(s) -> 0.
 
-    In EGPD mode, holds lambda >= cfg.lambda_floor whenever binary RLVR is not yet firing
-    consistently (either `recent_binary_gspo_frac < cfg.min_binary_gspo_for_anneal` with low
-    pass rate, or legacy `recent_pass_rate < 0.05` when `recent_binary_gspo_frac` is omitted).
+    Phase 1 (Bootstrap): Holds `lambda_init` until `lambda_anneal_start_frac`, then cosine-decays.
+    Phase 2 (Hold Latch): If `cfg.lambda_floor > 0` and binary RLVR is not yet firing consistently,
+        holds `lambda` smoothly at `lambda_floor` (never jumping upward).
+    Phase 3 (One-Way Graduation Glide): Once `graduated_step` is latched, smoothly cosine-glides
+        from `graduated_lambda` -> 0.0 over `cfg.lambda_glide_steps`, then stays at 0.0 permanently.
+
+    Whenever `prev_lambda` is supplied, enforces strict monotonicity `lambda_t <= prev_lambda`
+    so a noisy batch can never cause a discontinuous upward jump into a warmed-up Adam optimizer.
     """
     if cfg.mode in ("gspo", "psp"):
         return 0.0
     if cfg.total_steps <= 1:
-        return cfg.lambda_init
-    frac = step / max(cfg.total_steps - 1, 1)
-    if frac <= cfg.lambda_anneal_start_frac:
-        return cfg.lambda_init
-    if frac >= cfg.lambda_anneal_end_frac:
-        lam = 0.0
+        lam = cfg.lambda_init
+        return min(lam, prev_lambda) if prev_lambda is not None else lam
+
+    if graduated_step is not None:
+        start_lam = (
+            float(graduated_lambda)
+            if graduated_lambda is not None
+            else (cfg.lambda_floor if cfg.lambda_floor > 0.0 else cfg.lambda_init)
+        )
+        glide_steps = max(int(cfg.lambda_glide_steps), 1)
+        elapsed = max(step - graduated_step, 0)
+        if elapsed >= glide_steps:
+            lam = 0.0
+        else:
+            progress = elapsed / float(glide_steps)
+            lam = start_lam * 0.5 * (1.0 + math.cos(math.pi * progress))
     else:
-        span = max(cfg.lambda_anneal_end_frac - cfg.lambda_anneal_start_frac, 1e-8)
-        progress = (frac - cfg.lambda_anneal_start_frac) / span
-        lam = cfg.lambda_init * 0.5 * (1.0 + math.cos(math.pi * progress))
-    if cfg.mode == "egpd" and cfg.lambda_floor > 0.0:
-        if recent_binary_gspo_frac is not None:
-            pr_low = recent_pass_rate is None or recent_pass_rate < 0.15
-            if recent_binary_gspo_frac < cfg.min_binary_gspo_for_anneal and pr_low:
+        frac = step / max(cfg.total_steps - 1, 1)
+        if frac <= cfg.lambda_anneal_start_frac:
+            lam = cfg.lambda_init
+        elif frac >= cfg.lambda_anneal_end_frac:
+            lam = 0.0
+        else:
+            span = max(cfg.lambda_anneal_end_frac - cfg.lambda_anneal_start_frac, 1e-8)
+            progress = (frac - cfg.lambda_anneal_start_frac) / span
+            lam = cfg.lambda_init * 0.5 * (1.0 + math.cos(math.pi * progress))
+
+        if cfg.mode == "egpd" and cfg.lambda_floor > 0.0:
+            if prev_lambda is not None:
+                # Stateful 3-phase mode: hold smoothly at lambda_floor until one-way graduation
+                # is latched (the final `min(lam, prev_lambda)` guarantees no upward jump if
+                # prev_lambda is already below lambda_floor, e.g. on pure-RL resume).
                 lam = max(lam, cfg.lambda_floor)
-        elif recent_pass_rate is not None and recent_pass_rate < 0.05:
-            lam = max(lam, cfg.lambda_floor)
-    return lam
+            elif recent_binary_gspo_frac is not None:
+                pr_low = recent_pass_rate is None or recent_pass_rate < 0.15
+                if recent_binary_gspo_frac < cfg.min_binary_gspo_for_anneal and pr_low:
+                    lam = max(lam, cfg.lambda_floor)
+            elif recent_pass_rate is not None and recent_pass_rate < 0.05:
+                lam = max(lam, cfg.lambda_floor)
+
+    if prev_lambda is not None:
+        lam = min(lam, float(prev_lambda))
+    return max(lam, 0.0)
+
+
+def update_lambda_graduation_state(
+    step: int,
+    cfg: TrainConfig,
+    recent_pass_rate: float | None,
+    recent_binary_gspo_frac: float | None,
+    prev_lambda: float | None,
+    graduated_step: int | None,
+    graduated_lambda: float | None,
+    gspo_ready_streak: int,
+) -> tuple[int | None, float | None, int]:
+    """Update one-way graduation latch once binary GSPO is sustained past anneal start.
+
+    Returns `(graduated_step, graduated_lambda, gspo_ready_streak)`.
+    """
+    if cfg.mode != "egpd" or graduated_step is not None:
+        return graduated_step, graduated_lambda, gspo_ready_streak
+    if cfg.total_steps <= 1:
+        return graduated_step, graduated_lambda, gspo_ready_streak
+
+    frac = step / max(cfg.total_steps - 1, 1)
+    if frac < cfg.lambda_anneal_start_frac:
+        return None, None, 0
+
+    gspo_ready = (
+        (recent_binary_gspo_frac is not None and recent_binary_gspo_frac >= cfg.min_binary_gspo_for_anneal)
+        or (recent_pass_rate is not None and recent_pass_rate >= 0.15)
+    )
+    if gspo_ready:
+        gspo_ready_streak += 1
+    else:
+        gspo_ready_streak = 0
+
+    patience = max(int(cfg.lambda_graduation_patience), 1)
+    if gspo_ready_streak >= patience:
+        cur_lam = lambda_schedule(
+            step,
+            cfg,
+            recent_pass_rate=recent_pass_rate,
+            recent_binary_gspo_frac=recent_binary_gspo_frac,
+            prev_lambda=prev_lambda,
+        )
+        # Only latch once lambda has decayed into (or below) the hold band, or at/past anneal_end_frac
+        if cfg.lambda_floor <= 0.0 or cur_lam <= cfg.lambda_floor + 1e-9 or frac >= cfg.lambda_anneal_end_frac:
+            return step, cur_lam, gspo_ready_streak
+
+    return None, None, gspo_ready_streak

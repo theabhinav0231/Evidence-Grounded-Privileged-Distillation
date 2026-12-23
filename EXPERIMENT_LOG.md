@@ -1112,6 +1112,32 @@ Finished 40 steps of EGPD. Saved to results/tier0_egpd_40steps
 
 - **Takeaway:** General instruction-following capability is preserved within `0.60–1.11 pp` of the base model with slightly lower thinking truncation and zero bash-formatting leakage, confirming that 50 steps of specialized multi-turn EGPD v2 RL+distillation does not cause catastrophic forgetting.
 
+### 4.14 EGPD v2 Stage-2 Continuation (`egpd_v2_t8b_60steps_fresh_s42`, Steps `50 → 95`, Prime Intellect Spot A100-80GB, Stopped Early at Step 95)
+- **Setup:** Resumed directly from Stage-1 `step_0049` (`abhinav0231/opssmith-eg-qwen3-4b-egpd-v2`, left untouched) with **exact original Stage-1 hyperparameters** (`lr=1.5e-5`, `warmup_steps=5`, `lambda_init=0.30`, `lambda_floor=0.15`, `fallback_gspo_scale=0.5`, `unjustified_reward_scale=1.0`, `action_token_weight=2.0`, `think_token_weight=0.7`, `neg_adv_scale=0.35`, `clip_eps_high=0.28`, `seed=42`, `tasks_per_step=4`, `group_size=8`, `max_turns=14`, `max_seq_len=16384`, `4096/2048` turn budgets, `total_steps=100`).
+- **Hardware & Infra:** Prime Intellect spot `1× A100-SXM4-80GB` GPU sandbox (`y6dg6jzs7x7fx1dudjw73zmc`, `16 CPU / 64 GB RAM / 120 GB disk`) with persistent cache volume `opssmith-cache` (`100 GiB`, mounted at `/cache` for `HF_HOME` and `tasks_300`) and native local `dockerd` (`overlay2`, `\$0` Modal spend). All `220/220` `train` Docker images pre-built in parallel (`82.3s`, `0` failures), yielding **`sb_spawn_sec = 0.0s`** on every step, `0` skipped noop steps, `0` OOMs (peak VRAM `48.35 GB / 80 GB`), `4` `seq_limit_stops` total, and `322.4s` (~`5.4 min/step`) mean wall time.
+- **Artifacts & Cost:**
+  - **W&B Run (continued seamlessly on original graph):** `injdp41z` (`egpd_v2_t8b_60steps_fresh_s42`, `https://forge.coreweave.com/wandb/abhinav0231-krmangalam/opssmith-eg/runs/injdp41z`).
+  - **HF Checkpoints (`step_0054` through `step_0094`, every 5 steps):** `abhinav0231/opssmith-eg-qwen3-4b-egpd-v2-100s`.
+  - **Stopped cleanly at Step 95** (`y6dg6jzs7x7fx1dudjw73zmc` deleted, `opssmith-cache` preserved; total spend **`\$11.23`**, remaining wallet balance `\$38.77`).
+
+#### Training Trajectory Summary (Steps `0 → 95`, Highlighting Clean Continuation vs. `s89–s95` Floor Regression)
+
+| Window | `n` | `pass_rate` | `easy / hard` | `justified_pass` | `ev_cov` | `guess_rate` | `unjust` | `empty_cmd` | `avg_tok` | `lambda` | `bin_gspo` |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `s00–s49` (Stage 1) | 50 | `4.5%` | `8.6% / 0.4%` | `3.9%` | `40.4%` | `9.2%` | `0.6%` | `5.2%` | `343.4` | `0.241` | `15.0%` |
+| `s30–s49` (Late S1) | 20 | `7.2%` | `14.4% / 0.0%` | `5.8%` | `52.4%` | `7.6%` | `1.4%` | `5.4%` | `188.9` | `0.154` | `22.5%` |
+| `s50–s59` | 10 | `7.8%` | `15.6% / 0.0%` | `7.5%` | `53.1%` | `4.3%` | `0.3%` | `2.8%` | `178.2` | `0.253` | `15.0%` |
+| `s60–s69` | 10 | `7.8%` | `15.6% / 0.0%` | `5.9%` | `49.6%` | `5.3%` | `1.9%` | `2.4%` | `204.4` | `0.158` | `20.0%` |
+| `s70–s79` | 10 | **`11.9%`** | **`22.5% / 1.2%`** | **`9.4%`** | `47.3%` | `6.9%` | `2.5%` | `1.7%` | `213.7` | `0.045` | **`42.5%`** |
+| `s80–s88` (Pre-floor) | 9 | `8.3%` | `16.0% / 0.7%` | **`8.3%`** | **`52.5%`** | `5.2%` | **`0.0%`** | **`1.3%`** | `215.7` | `0.002` | `19.4%` |
+| **`s50–s88` (Clean S2)** | **39** | **`9.0%`** | **`17.5% / 0.5%`** | **`7.8%`** | **`50.6%`** | **`5.4%`** | **`1.2%`** | **`2.1%`** | **`202.6`** | **`0.117`** | **`24.4%`** |
+| **`s89–s95` (Floor=`0.15`)** | **7** | `14.3%` | `26.8% / 1.8%` | **`2.7%`** | **`32.6%`** | **`16.1%`** | **`11.6%`** | `2.4%` | `210.5` | **`0.150`** | `17.9%` |
+
+- **Key Empirical Finding #10 — Strong Clean Scaling Through `s50–s88`, Followed by Immediate Regression When Adaptive `lambda_floor = 0.15` Snapped Back On at `s89`:**
+  1. **Clean Stage-2 gains (`s50–s88` vs. Late Stage-1 `s30–s49`):** Restoring original Stage-1 hyperparams completely avoided Stage-2 Attempt-1's early collapse. Across `s50–s88`: `pass_rate` rose `7.2% → 9.0%` (peaking at `11.9%` in `s70–s79` and a new single-step high of **`37.5%` at Step 81**, `Easy=68.8%`, `Hard=6.2%`), **`justified_pass` rose `5.8% → 7.8%`** (`9.4%` in `s70–s79`, `8.3%` in `s80–s88`), hard tasks began solving (`s71`, `s74`, `s81` at `6.2%` each), `empty_cmd_rate` fell 4× (`5.4% → 1.3%`), `guess_rate` fell (`7.6% → 5.2%`), and `ev_cov` stayed solid at `50.6%` (`52.5%` in `s80–s88` with `0.0%` `unjustified_success`).
+  2. **Reproducible `lambda_floor = 0.15` bounce-back regression (`s89–s95`):** Scheduled cosine `lambda` reached `0.000` at `s85` (`s85–s88` ran pure RL cleanly: `ev=51.3%`, `guess=3.9%`, `unj=0.0%`). At `s89`, because `recent_binary_gspo_frac < 0.20` and `recent_pass_rate < 0.15`, the adaptive floor **snapped `lambda` discontinuously from `0.000 → 0.150`** and held it flat through `s95`. Starting on the **very next step (`s90`)**, the exact Stage-2 Attempt-1 failure mode returned: `ev_cov` plunged **`52.5% → 32.6%`** (`-19.9 pp`), `guess_rate` tripled **`5.2% → 16.1%`** (spiking to `28.1%` at `s90`), `unjustified_success` jumped **`0.0% → 11.6%`** (`21.9%` at `s95`), and **`justified_pass` collapsed `8.3% → 2.7%`**.
+  3. **Best checkpoint preserved:** **`step_0084`** (saved cleanly on HF right at the peak of the `s75–s84` smooth-anneal regime, before the `s89` floor snap) is the primary candidate for the 80-task held-out eval and any future pure-RL continuation (`--lambda-floor 0.0`).
+
 ---
 
 ## 5. Research Observations & Scaling Insights (2026-12-22)
@@ -1133,4 +1159,21 @@ Finished 40 steps of EGPD. Saved to results/tier0_egpd_40steps
 4. **Privileged-Teacher Distillation vs. Evidence-Gathering RL Balance (Stage-2 Ablation Lesson):**
    - Once a student has already learned strong diagnostic habits (Stage-1 `s49`, `ev_cov = 65.6%`), re-increasing privileged-teacher distillation (`lambda = 0.15`, `action_weight / think_weight = 4.17×`) while weakening evidence-fallback RL (`fallback_gspo_scale = 0.25`) and spiking LR (`2.79e-6 → 1e-5`) causes the student to unlearn investigation and mimic the teacher's direct-fix shortcuts (`ev_cov`: `57.7% → 21.9%`, `guess_rate`: `1.2% → 40.6%`).
    - **Rule of thumb:** Privileged-teacher distillation (`lambda > 0.1`) is valuable during cold-start bootstrapping when the student cannot yet find root causes, but in late-stage / Stage-2 continuation, `lambda` must stay near zero (`0.0`–`0.03`) with full `fallback_gspo_scale = 0.5` and a low continuation LR (`3e-6`–`5e-6`) so RL improves remediation without eroding evidence discipline.
+
+5. **Discontinuous `lambda_floor = 0.15` Bounce-Back & Adam `v_t` Shock — Forensic Analysis & Implemented Fix (2026-12-23):**
+   - **Empirical Pattern (4-way comparison across runs):**
+     - **`s50` (Prime resume, `lam = 0.286` decaying, fresh Adam `v_t = 0`):** **Healthy** (`ev_cov = 53.1%`, `guess = 4.3%`). Because Adam started fresh (`v_t = 0`), `m_t / sqrt(v_t)` was automatically normalized to `O(1)` with zero step-size overshoot.
+     - **`s64–s68` (Prime smooth pass through `0.154 → 0.142 → 0.150`):** **Healthy** (`ev_cov = 57–77%`, `guess = 0–6%`), proving the value `0.15` itself is not inherently destructive.
+     - **`s46` (`0.034 → 0.150`) & `s89` (`0.000 → 0.150`) into warmed-up Adam:** **Instant 1-step crash** (`s47–s49`: `guess → 31.2%`; `s90–s95`: `ev_cov: 52.5% → 32.6%`, `guess: 5.2% → 16.1%` spiking to `28.1%` at `s90`, `justified_pass: 8.3% → 2.7%`, `unjustified_success: 0.0% → 11.6%`). During pure RL (`lambda = 0.0`), `total_loss ≈ gspo_loss ≈ 3e-5` shrunk Adam's second-moment `v_t` (`β_2 = 0.999`); snapping `lambda` discontinuously to `0.15` injected `0.15 * distill_loss ≈ 4.5e-3` (**~150× larger gradient**) into a tiny $\sqrt{v_t}$, causing an immediate effective-LR overshoot that pulled the student back toward `Qwen3-8B`'s premature-action prior.
+     - **Modal Stage-2 (`egpd_v2_stage2_50steps_from_s49_s102`, grey line, flat `lam = 0.15`):** With fresh Adam, `s0–s9` were initially fine (`ev_cov = 57%`, `guess = 1.2%`), then eroded *slowly* over `s10–s20` because `fallback_gspo_scale` was halved (`0.25`) and `action/think` raised to `4.17×` while holding `lam = 0.15` flat.
+   - **Implemented Solution (`trainer/config.py`, `trainer/train.py`, `scripts/colab_train_runner.py`, `scripts/prime_pod_launch.sh`):**
+     1. **3-Phase One-Way Graduation-Latch + Smooth Cosine Glide (`lambda_schedule` + `update_lambda_graduation_state`):**
+        - *Phase 1:* Smooth cosine decay `lambda_init (0.30) → lambda_floor (0.15)` during cold-start.
+        - *Phase 2:* Smoothly hold at `lambda_floor (0.15)` only while rolling 8-step `binary_gspo_frac < 0.20` (no jump, `v_t` stays calibrated).
+        - *Phase 3:* Once sustained binary GSPO (`>= 0.20` or `pass_rate >= 0.15`) holds for `lambda_graduation_patience = 3` consecutive steps, permanently latch `graduated_step` and smoothly cosine-glide `lambda → 0.0` over `lambda_glide_steps = 20` steps, staying `0.0` permanently.
+        - *Strict Monotonic Invariant:* Always enforces $\lambda_t \le \lambda_{t-1}$ via `prev_lambda` so no noisy batch can ever bounce `lambda` back up into a warmed-up Adam optimizer.
+     2. **Full Optimizer & Scheduler State Checkpointing + `--resume-subdir`:**
+        - `colab_train_runner.py` now persists `optimizer.pt` (CPU AdamW state) and `trainer_state.json` (`prev_lambda`, `graduated_step`, `graduated_lambda`, `gspo_ready_streak`, rolling 8-step histories) in `checkpoint_state/` and uploads them alongside `checkpoints/step_XXXX/` and repo root (keeping `live_adapter/` pure PEFT format for vLLM).
+        - Added `--resume-subdir` (e.g. `checkpoints/step_0084`) and `--no-resume-optimizer`; on resume from older checkpoints lacking `trainer_state.json`, filters `metrics.jsonl` strictly to `step < start_step` and seeds `prev_lambda` + rolling histories automatically.
+     3. **Verified:** `py_compile`, `pytest tests/ -q` (all 23 tests passing, including 3-phase monotonic graduation lifecycle and `optimizer.pt`/`trainer_state.json` round-trip tests), and pure LF on `prime_pod_launch.sh`.
 

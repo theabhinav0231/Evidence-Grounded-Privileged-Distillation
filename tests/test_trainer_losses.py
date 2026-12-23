@@ -563,6 +563,110 @@ class TestTrainerLosses(unittest.TestCase):
         self.assertEqual(stats["binary_gspo_frac"], 1.0)
         self.assertEqual(stats["skipped_noop_step"], 0)
 
+    def test_monotonic_lambda_prevents_upward_bounce_back(self) -> None:
+        from trainer.config import update_lambda_graduation_state
+
+        cfg = TrainConfig(
+            mode="egpd",
+            total_steps=100,
+            lambda_init=0.30,
+            lambda_floor=0.15,
+            lambda_anneal_start_frac=0.45,
+            lambda_anneal_end_frac=0.85,
+            min_binary_gspo_for_anneal=0.20,
+            lambda_glide_steps=20,
+            lambda_graduation_patience=3,
+        )
+        # Strict monotonicity: once prev_lambda is 0.0 (or 0.03), noisy 0% binary GSPO cannot jump it to 0.15
+        self.assertAlmostEqual(
+            lambda_schedule(89, cfg, recent_pass_rate=0.0, recent_binary_gspo_frac=0.0, prev_lambda=0.0),
+            0.0,
+            places=8,
+        )
+        self.assertAlmostEqual(
+            lambda_schedule(46, cfg, recent_pass_rate=0.0, recent_binary_gspo_frac=0.0, prev_lambda=0.034),
+            0.034,
+            places=8,
+        )
+
+        # Full 3-phase lifecycle: 0.30 -> hold smoothly at 0.15 -> sustained binary GSPO -> one-way glide to 0.0
+        prev_lam: float | None = None
+        grad_step: int | None = None
+        grad_lam: float | None = None
+        streak = 0
+        history: list[float] = []
+        for s in range(100):
+            # Stalled through s69, then sustained binary_gspo >= 0.25 at s70..s74, then drops to 0.0 at s75..s99
+            bin_g = 0.25 if 70 <= s <= 74 else 0.0
+            pr = 0.10 if 70 <= s <= 74 else 0.0
+            grad_step, grad_lam, streak = update_lambda_graduation_state(
+                step=s,
+                cfg=cfg,
+                recent_pass_rate=pr,
+                recent_binary_gspo_frac=bin_g,
+                prev_lambda=prev_lam,
+                graduated_step=grad_step,
+                graduated_lambda=grad_lam,
+                gspo_ready_streak=streak,
+            )
+            lam = lambda_schedule(
+                s,
+                cfg,
+                recent_pass_rate=pr,
+                recent_binary_gspo_frac=bin_g,
+                prev_lambda=prev_lam,
+                graduated_step=grad_step,
+                graduated_lambda=grad_lam,
+            )
+            if prev_lam is not None:
+                self.assertLessEqual(lam, prev_lam + 1e-12, f"Non-monotonic jump at step {s}: {prev_lam} -> {lam}")
+            prev_lam = lam
+            history.append(lam)
+
+        # Held at 0.15 during stall (s69), latched at s72 (after 3 steps: s70, s71, s72), smoothly glided to 0.0 by s92
+        self.assertAlmostEqual(history[69], 0.15, places=6)
+        self.assertEqual(grad_step, 72)
+        self.assertAlmostEqual(history[72], 0.15, places=6)
+        self.assertGreater(history[82], 0.05)
+        self.assertLess(history[82], 0.10)
+        self.assertAlmostEqual(history[92], 0.0, places=8)
+        # Never bounces back up even with 0% binary GSPO at s93..s99
+        for s in range(92, 100):
+            self.assertAlmostEqual(history[s], 0.0, places=8)
+
+    def test_checkpoint_state_roundtrip(self) -> None:
+        import json
+        import tempfile
+        from pathlib import Path
+        from scripts.colab_train_runner import _save_checkpoint_state
+
+        lin = torch.nn.Linear(4, 2)
+        opt = torch.optim.AdamW(lin.parameters(), lr=1e-3)
+        loss = lin(torch.ones(2, 4)).sum()
+        loss.backward()
+        opt.step()
+
+        tstate = {
+            "step": 84,
+            "prev_lambda": 0.0,
+            "graduated_step": 65,
+            "graduated_lambda": 0.15,
+            "gspo_ready_streak": 3,
+            "recent_pass_rates": [0.1, 0.2],
+            "recent_binary_gspo_fracs": [0.25, 0.5],
+        }
+        with tempfile.TemporaryDirectory() as td:
+            sd = Path(td)
+            _save_checkpoint_state(sd, opt, tstate)
+            self.assertTrue((sd / "optimizer.pt").exists())
+            self.assertTrue((sd / "trainer_state.json").exists())
+
+            opt2 = torch.optim.AdamW(lin.parameters(), lr=1e-3)
+            opt2.load_state_dict(torch.load(sd / "optimizer.pt", map_location="cpu", weights_only=False))
+            self.assertEqual(len(opt2.state), len(opt.state))
+            loaded_ts = json.loads((sd / "trainer_state.json").read_text(encoding="utf-8"))
+            self.assertEqual(loaded_ts, tstate)
+
 
 if __name__ == "__main__":
     unittest.main()

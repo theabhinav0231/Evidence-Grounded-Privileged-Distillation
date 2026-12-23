@@ -31,6 +31,7 @@ import math
 import os
 from pathlib import Path
 import random
+import shutil
 import signal
 import sys
 import time
@@ -44,7 +45,7 @@ if str(ROOT_DIR) not in sys.path:
 
 from evidence_env import EvidenceTracker, TurnRecord, load_evidence_graph
 from scripts.gate0_eval import SYSTEM_PROMPT_BASE, _DONE_RE, extract_bash_command, strip_thinking
-from trainer.config import TrainConfig
+from trainer.config import TrainConfig, update_lambda_graduation_state
 from trainer.train import init_wandb, load_task_dirs, log_wandb_step, train_step_on_trajectories
 from trainer.trajectory import RolloutTrajectory, TokenTurn, save_trajectories_jsonl
 
@@ -176,12 +177,27 @@ def _encode_obs(
     return list(tokenizer.encode(prefix, add_special_tokens=False))
 
 
+def _save_checkpoint_state(
+    state_dir: Path,
+    optimizer: torch.optim.Optimizer,
+    trainer_state: dict[str, Any],
+) -> None:
+    """Persist CPU AdamW optimizer state and lambda/graduation scheduler state outside live_adapter."""
+    state_dir.mkdir(parents=True, exist_ok=True)
+    torch.save(optimizer.state_dict(), state_dir / "optimizer.pt")
+    (state_dir / "trainer_state.json").write_text(
+        json.dumps(trainer_state, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
 def _push_to_hf(
     hf_repo: str,
     adapter_dir: Path,
     metrics_path: Path,
     step: int,
     mode: str,
+    state_dir: Path | None = None,
 ) -> None:
     if not hf_repo:
         return
@@ -203,6 +219,22 @@ def _push_to_hf(
             path_in_repo="",
             commit_message=f"[{mode}] Update latest LoRA adapter (step {step})",
         )
+        if state_dir is not None and state_dir.is_dir():
+            for fname in ("optimizer.pt", "trainer_state.json"):
+                fpath = state_dir / fname
+                if fpath.exists():
+                    api.upload_file(
+                        path_or_fileobj=str(fpath),
+                        path_in_repo=f"checkpoints/step_{step:04d}/{fname}",
+                        repo_id=hf_repo,
+                        commit_message=f"[{mode}] Upload {fname} at step {step}",
+                    )
+                    api.upload_file(
+                        path_or_fileobj=str(fpath),
+                        path_in_repo=fname,
+                        repo_id=hf_repo,
+                        commit_message=f"[{mode}] Update latest {fname} (step {step})",
+                    )
         if metrics_path.exists():
             api.upload_file(
                 path_or_fileobj=str(metrics_path),
@@ -239,6 +271,8 @@ def main() -> None:
     parser.add_argument("--warmup-steps", type=int, default=5)
     parser.add_argument("--lambda-init", type=float, default=0.30)
     parser.add_argument("--lambda-floor", type=float, default=0.15)
+    parser.add_argument("--lambda-glide-steps", type=int, default=20, help="Smooth cosine glide steps -> 0.0 after one-way graduation")
+    parser.add_argument("--lambda-graduation-patience", type=int, default=3, help="Consecutive steps meeting binary GSPO threshold before graduating")
     parser.add_argument("--reward-mode", choices=["binary", "evidence_fallback"], default="evidence_fallback")
     parser.add_argument("--fallback-gspo-scale", type=float, default=0.5)
     parser.add_argument("--unjustified-reward-scale", type=float, default=1.0, help="Discount R=1 on unjustified_success (e.g. 0.5 in Stage-2)")
@@ -255,9 +289,12 @@ def main() -> None:
     parser.add_argument("--wandb-name", default="")
     parser.add_argument("--wandb-id", default="", help="Existing W&B run ID to continue logging on the same graph")
     parser.add_argument("--wandb-resume", choices=["", "allow", "must", "auto"], default="", help="W&B resume mode when --wandb-id is set")
+    parser.add_argument("--wandb-fork-from", default="", help="Fork a new W&B run from an existing run/step (e.g. injdp41z?_step=64)")
     parser.add_argument("--hf-repo", default="", help="e.g. abhinav0231/opssmith-eg-qwen3-4b-egpd")
-    parser.add_argument("--resume-from-hf", default="", help="Optional HF repo ID to download latest LoRA adapter from")
+    parser.add_argument("--resume-from-hf", default="", help="Optional HF repo ID to download LoRA adapter (+ optimizer/trainer state) from")
+    parser.add_argument("--resume-subdir", default="", help="Optional HF repo subdirectory to resume from (e.g. checkpoints/step_0084)")
     parser.add_argument("--resume-revision", default="", help="Optional HF git commit/branch revision for --resume-from-hf")
+    parser.add_argument("--no-resume-optimizer", action="store_true", help="Do not restore optimizer.pt even if present in HF checkpoint")
     parser.add_argument("--start-step", type=int, default=0, help="Starting step index when resuming")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
@@ -266,6 +303,7 @@ def main() -> None:
     out_dir = Path(out_dir_str)
     out_dir.mkdir(parents=True, exist_ok=True)
     adapter_dir = out_dir / "live_adapter"
+    state_dir = out_dir / "checkpoint_state"
     log_path = out_dir / "metrics.jsonl"
 
     run_name = args.wandb_name or f"tier0_{args.mode}_{args.steps}steps_s{args.seed}"
@@ -294,6 +332,8 @@ def main() -> None:
         unjustified_success_reward_scale=args.unjustified_reward_scale,
         lambda_init=args.lambda_init,
         lambda_floor=args.lambda_floor,
+        lambda_glide_steps=args.lambda_glide_steps,
+        lambda_graduation_patience=args.lambda_graduation_patience,
         neg_adv_scale=args.neg_adv_scale,
         opdvr_sign_gate=not args.no_opdvr_gate,
         action_token_weight=args.action_weight,
@@ -304,6 +344,7 @@ def main() -> None:
         wandb_run_name=run_name,
         wandb_run_id=args.wandb_id or None,
         wandb_resume=(args.wandb_resume or ("allow" if args.wandb_id else None)),
+        wandb_fork_from=(args.wandb_fork_from or None),
         wandb_mode="auto",
         seed=args.seed,
     )
@@ -426,32 +467,117 @@ def main() -> None:
     cuda_dev = torch.device("cuda")
     cpu_dev = torch.device("cpu")
     has_adapter = False
+    recent_pass_rates: list[float] = []
+    recent_binary_gspo_fracs: list[float] = []
+    prev_lambda: float | None = None
+    graduated_step: int | None = None
+    graduated_lambda: float | None = None
+    gspo_ready_streak = 0
+
     if args.resume_from_hf:
         from huggingface_hub import snapshot_download
         from peft import set_peft_model_state_dict
         from safetensors.torch import load_file
 
         rev_kw = {"revision": args.resume_revision} if args.resume_revision else {}
-        print(f"[resume] Downloading adapter from {args.resume_from_hf} (rev={args.resume_revision or 'main'})...", flush=True)
-        dl_dir = snapshot_download(
-            repo_id=args.resume_from_hf,
-            allow_patterns=["adapter_*", "metrics.jsonl"],
-            local_dir=str(adapter_dir),
-            **rev_kw,
+        subdir = args.resume_subdir.strip().strip("/")
+        if subdir:
+            allow_patterns = [
+                f"{subdir}/adapter_*",
+                f"{subdir}/optimizer.pt",
+                f"{subdir}/trainer_state.json",
+                "metrics.jsonl",
+            ]
+        else:
+            allow_patterns = ["adapter_*", "optimizer.pt", "trainer_state.json", "metrics.jsonl"]
+
+        resume_dl_dir = out_dir / "_hf_resume"
+        resume_dl_dir.mkdir(parents=True, exist_ok=True)
+        print(
+            f"[resume] Downloading checkpoint from {args.resume_from_hf} "
+            f"(subdir={subdir or '<root>'}, rev={args.resume_revision or 'main'})...",
+            flush=True,
         )
-        st_path = Path(dl_dir) / "adapter_model.safetensors"
+        dl_root = Path(
+            snapshot_download(
+                repo_id=args.resume_from_hf,
+                allow_patterns=allow_patterns,
+                local_dir=str(resume_dl_dir),
+                **rev_kw,
+            )
+        )
+        src_dir = dl_root / subdir if subdir else dl_root
+        st_path = src_dir / "adapter_model.safetensors"
         if not st_path.exists():
-            raise RuntimeError(f"[resume] Missing adapter_model.safetensors in {dl_dir} from {args.resume_from_hf}")
+            raise RuntimeError(f"[resume] Missing adapter_model.safetensors in {src_dir} from {args.resume_from_hf}")
+
+        adapter_dir.mkdir(parents=True, exist_ok=True)
+        for p in src_dir.glob("adapter_*"):
+            if p.is_file():
+                shutil.copy2(p, adapter_dir / p.name)
         set_peft_model_state_dict(model, load_file(str(st_path)))
         has_adapter = True
-        dl_metrics = Path(dl_dir) / "metrics.jsonl"
-        if dl_metrics.exists():
-            if not log_path.exists():
-                log_path.write_text(dl_metrics.read_text(encoding="utf-8"), encoding="utf-8")
+
+        opt_path = src_dir / "optimizer.pt"
+        if opt_path.exists() and not args.no_resume_optimizer:
             try:
-                dl_metrics.unlink()
-            except OSError:
-                pass
+                optimizer.load_state_dict(torch.load(opt_path, map_location="cpu", weights_only=False))
+                print(f"[resume] Restored AdamW optimizer state from {opt_path}", flush=True)
+            except Exception as exc:
+                print(f"[resume] Warning: failed to restore optimizer.pt ({exc}); using fresh AdamW state.", flush=True)
+        else:
+            print("[resume] No optimizer.pt restored (missing or --no-resume-optimizer); using fresh AdamW state.", flush=True)
+
+        # Preserve prior metrics strictly before start_step so aborted tail rows are discarded
+        dl_metrics = dl_root / "metrics.jsonl"
+        prior_rows: list[dict[str, Any]] = []
+        if dl_metrics.exists():
+            by_step: dict[int, dict[str, Any]] = {}
+            for line in dl_metrics.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                try:
+                    row = json.loads(line)
+                    s_idx = int(row.get("step", -1))
+                    if 0 <= s_idx < args.start_step:
+                        by_step[s_idx] = row
+                except Exception:
+                    continue
+            prior_rows = [by_step[k] for k in sorted(by_step)]
+            if not log_path.exists() and prior_rows:
+                log_path.write_text(
+                    "\n".join(json.dumps(r) for r in prior_rows) + "\n",
+                    encoding="utf-8",
+                )
+
+        ts_path = src_dir / "trainer_state.json"
+        if ts_path.exists():
+            try:
+                tstate = json.loads(ts_path.read_text(encoding="utf-8"))
+                prev_lambda = tstate.get("prev_lambda")
+                graduated_step = tstate.get("graduated_step")
+                graduated_lambda = tstate.get("graduated_lambda")
+                gspo_ready_streak = int(tstate.get("gspo_ready_streak", 0))
+                recent_pass_rates = [float(x) for x in tstate.get("recent_pass_rates", [])]
+                recent_binary_gspo_fracs = [float(x) for x in tstate.get("recent_binary_gspo_fracs", [])]
+                print(
+                    f"[resume] Restored trainer_state.json (prev_lambda={prev_lambda}, "
+                    f"graduated_step={graduated_step}, streak={gspo_ready_streak})",
+                    flush=True,
+                )
+            except Exception as exc:
+                print(f"[resume] Warning: failed to parse trainer_state.json ({exc})", flush=True)
+        elif prior_rows:
+            # Infer monotonic lambda state + rolling windows from pre-resume metrics.jsonl
+            recent_pass_rates = [float(r.get("pass_rate", 0.0)) for r in prior_rows[-8:]]
+            recent_binary_gspo_fracs = [float(r.get("binary_gspo_frac", 0.0)) for r in prior_rows[-8:]]
+            if "lambda" in prior_rows[-1]:
+                prev_lambda = float(prior_rows[-1]["lambda"])
+            print(
+                f"[resume] Seeded monotonic lambda state from metrics.jsonl (steps<{args.start_step}): "
+                f"prev_lambda={prev_lambda}, rolling_n={len(recent_pass_rates)}",
+                flush=True,
+            )
         print(f"[resume] Loaded LoRA weights from {st_path}; resuming at step {args.start_step}", flush=True)
 
     # Advance RNG deterministically to start_step when resuming
@@ -461,8 +587,6 @@ def main() -> None:
     # Track tasks whose container image fails to build/spawn so they never kill a long run
     failed_tasks: set[str] = set()
 
-    recent_pass_rates: list[float] = []
-    recent_binary_gspo_fracs: list[float] = []
     collapse_streak = 0
     stop_requested = False
     last_step_done = args.start_step - 1
@@ -845,6 +969,16 @@ def main() -> None:
                 if recent_binary_gspo_fracs
                 else 0.0
             )
+            graduated_step, graduated_lambda, gspo_ready_streak = update_lambda_graduation_state(
+                step=step,
+                cfg=cfg,
+                recent_pass_rate=rolling_pr,
+                recent_binary_gspo_frac=rolling_bin_gspo,
+                prev_lambda=prev_lambda,
+                graduated_step=graduated_step,
+                graduated_lambda=graduated_lambda,
+                gspo_ready_streak=gspo_ready_streak,
+            )
 
             stats = train_step_on_trajectories(
                 model=model,
@@ -857,11 +991,16 @@ def main() -> None:
                 teacher_model=teacher_model,
                 recent_pass_rate=rolling_pr,
                 recent_binary_gspo_frac=rolling_bin_gspo,
+                prev_lambda=prev_lambda,
+                graduated_step=graduated_step,
+                graduated_lambda=graduated_lambda,
             )
+            prev_lambda = float(stats["lambda"])
             recent_binary_gspo_fracs.append(float(stats.get("binary_gspo_frac", 0.0)))
             easy_tr = [tr for tr in trajs if task_is_easy.get(tr.task_id, False)]
             hard_tr = [tr for tr in trajs if not task_is_easy.get(tr.task_id, False)]
             stats["lr"] = round(current_lr, 8)
+            stats["lambda_graduated_step"] = graduated_step
             stats["easy_pass_rate"] = round(sum(tr.reward for tr in easy_tr) / len(easy_tr), 3) if easy_tr else 0.0
             stats["hard_pass_rate"] = round(sum(tr.reward for tr in hard_tr) / len(hard_tr), 3) if hard_tr else 0.0
             stats["peak_vram_gb"] = round(torch.cuda.max_memory_allocated() / (1024**3), 2)
@@ -889,15 +1028,28 @@ def main() -> None:
             log_wandb_step(wb_run, stats)
             print(f"[STEP {step:03d}/{cfg.total_steps-1:03d}] {json.dumps(stats)}", flush=True)
 
+            def _current_trainer_state() -> dict[str, Any]:
+                return {
+                    "step": step,
+                    "prev_lambda": prev_lambda,
+                    "graduated_step": graduated_step,
+                    "graduated_lambda": graduated_lambda,
+                    "gspo_ready_streak": gspo_ready_streak,
+                    "recent_pass_rates": recent_pass_rates[-8:],
+                    "recent_binary_gspo_fracs": recent_binary_gspo_fracs[-8:],
+                }
+
             last_step_done = step
             if stop_requested:
                 print(f"[signal] Clean stop at step {step}; flushing latest checkpoint to HF.", flush=True)
+                _save_checkpoint_state(state_dir, optimizer, _current_trainer_state())
                 if args.hf_repo and has_adapter:
-                    _push_to_hf(args.hf_repo, adapter_dir, log_path, step, cfg.mode)
+                    _push_to_hf(args.hf_repo, adapter_dir, log_path, step, cfg.mode, state_dir=state_dir)
                 break
 
             if args.hf_repo and ((step + 1) % cfg.save_every == 0 or step == cfg.total_steps - 1):
-                _push_to_hf(args.hf_repo, adapter_dir, log_path, step, cfg.mode)
+                _save_checkpoint_state(state_dir, optimizer, _current_trainer_state())
+                _push_to_hf(args.hf_repo, adapter_dir, log_path, step, cfg.mode, state_dir=state_dir)
 
             # Early-stop guard against thinking collapse / format degradation (saves GPU credits)
             if step >= args.start_step + 2 and cfg.enable_thinking:
@@ -914,8 +1066,9 @@ def main() -> None:
                     )
                     if collapse_streak >= cfg.collapse_patience:
                         print("[GUARD] Early-stopping run to prevent wasting compute on collapsed policy.", flush=True)
+                        _save_checkpoint_state(state_dir, optimizer, _current_trainer_state())
                         if args.hf_repo:
-                            _push_to_hf(args.hf_repo, adapter_dir, log_path, step, cfg.mode)
+                            _push_to_hf(args.hf_repo, adapter_dir, log_path, step, cfg.mode, state_dir=state_dir)
                         break
                 else:
                     collapse_streak = 0
@@ -924,7 +1077,7 @@ def main() -> None:
         print(f"[abort] Caught {type(exc).__name__}: {exc}", flush=True)
         if args.hf_repo and has_adapter and last_step_done >= args.start_step:
             print(f"[abort] Best-effort HF flush at step {last_step_done}...", flush=True)
-            _push_to_hf(args.hf_repo, adapter_dir, log_path, last_step_done, cfg.mode)
+            _push_to_hf(args.hf_repo, adapter_dir, log_path, last_step_done, cfg.mode, state_dir=state_dir if state_dir.is_dir() else None)
         raise
     finally:
         _cleanup_prefetch()

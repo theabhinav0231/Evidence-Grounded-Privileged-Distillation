@@ -91,6 +91,9 @@ def train_step_on_trajectories(
     teacher_model: torch.nn.Module | None = None,
     recent_pass_rate: float | None = None,
     recent_binary_gspo_frac: float | None = None,
+    prev_lambda: float | None = None,
+    graduated_step: int | None = None,
+    graduated_lambda: float | None = None,
 ) -> dict[str, Any]:
     """Run teacher scoring (if lambda > 0) + student LoRA forward/backward step."""
     t0 = time.time()
@@ -99,6 +102,9 @@ def train_step_on_trajectories(
         cfg,
         recent_pass_rate=recent_pass_rate,
         recent_binary_gspo_frac=recent_binary_gspo_frac,
+        prev_lambda=prev_lambda,
+        graduated_step=graduated_step,
+        graduated_lambda=graduated_lambda,
     )
     pad_id = getattr(tokenizer, "pad_token_id", None) or 0
 
@@ -533,13 +539,25 @@ def init_wandb(cfg: TrainConfig) -> Any:
         "dir": str(Path(cfg.output_dir)),
     }
     resuming = bool(cfg.wandb_run_id)
+    forking = bool(cfg.wandb_fork_from) and not resuming
     if resuming:
         init_kwargs["id"] = cfg.wandb_run_id
         init_kwargs["resume"] = cfg.wandb_resume or "allow"
+    elif forking:
+        init_kwargs["fork_from"] = cfg.wandb_fork_from
+        init_kwargs["config"] = asdict(cfg)
     else:
         init_kwargs["config"] = asdict(cfg)
 
-    run = wandb.init(**init_kwargs)
+    try:
+        run = wandb.init(**init_kwargs)
+    except Exception as exc:
+        if forking:
+            print(f"[wandb] Warning: fork_from={cfg.wandb_fork_from!r} unsupported ({exc}); falling back to fresh run.", flush=True)
+            init_kwargs.pop("fork_from", None)
+            run = wandb.init(**init_kwargs)
+        else:
+            raise
     if resuming and run is not None:
         try:
             run.config.update(asdict(cfg), allow_val_change=True)
@@ -547,7 +565,8 @@ def init_wandb(cfg: TrainConfig) -> Any:
             print(f"[wandb] Warning: could not update config on resumed run: {exc}", flush=True)
     print(
         f"[wandb] initialized (mode={mode}, project={cfg.wandb_project}, "
-        f"run={run_name}, id={getattr(run, 'id', None)}, resume={init_kwargs.get('resume')})",
+        f"run={run_name}, id={getattr(run, 'id', None)}, resume={init_kwargs.get('resume')}, "
+        f"fork_from={init_kwargs.get('fork_from')})",
         flush=True,
     )
     return run
