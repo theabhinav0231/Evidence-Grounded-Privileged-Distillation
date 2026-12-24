@@ -555,6 +555,7 @@ def init_wandb(cfg: TrainConfig) -> Any:
         if forking:
             print(f"[wandb] Warning: fork_from={cfg.wandb_fork_from!r} unsupported ({exc}); falling back to fresh run.", flush=True)
             init_kwargs.pop("fork_from", None)
+            os.environ.pop("WANDB_FORK_FROM", None)
             run = wandb.init(**init_kwargs)
         else:
             raise
