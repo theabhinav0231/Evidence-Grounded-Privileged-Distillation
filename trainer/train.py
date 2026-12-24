@@ -223,22 +223,34 @@ def train_step_on_trajectories(
     fallback_scores = torch.tensor(fb_vals, dtype=torch.float32, device=device)
 
     # Optionally discount R=1 on unjustified_success (passes without prior root-cause evidence)
-    # so pure binary RLVR prefers evidence-backed fixes over blind-fix shortcuts (Stage-2 anti-hack).
+    # so pure binary RLVR prefers evidence-backed fixes over blind-fix shortcuts.
     gspo_rewards = rewards
+    distill_rewards = rewards
     if cfg.unjustified_success_reward_scale < 1.0:
         gspo_rewards = rewards.clone()
+        distill_rewards = rewards.clone()
         for i, tr in enumerate(trajs):
             if tr.passed and float(tr.metrics.get("unjustified_success", 0.0)) > 0.0:
                 gspo_rewards[i] = float(cfg.unjustified_success_reward_scale)
+                # Do not let lucky blind guesses bypass negative teacher correction via opdvr_sign_gate
+                distill_rewards[i] = 0.0
 
+    use_decoupled_fb = bool(
+        cfg.mode == "egpd"
+        and cfg.reward_mode == "evidence_fallback"
+        and cfg.decouple_fallback_gspo
+    )
     if cfg.mode == "egpd" and cfg.reward_mode == "evidence_fallback":
+        # When decoupling binary and fallback pools, compute unit-scale fallback advantages here
+        # and apply the exact pool weight during per-trajectory loss accumulation (no double-scaling).
+        adv_fb_scale = (1.0 if cfg.fallback_gspo_scale > 0.0 else 0.0) if use_decoupled_fb else cfg.fallback_gspo_scale
         advantages, active_mask, binary_mask, fallback_mask = compute_hybrid_gspo_advantages(
             binary_rewards=gspo_rewards,
             fallback_scores=fallback_scores,
             group_ids=group_ids,
             eps=cfg.adv_eps,
             std_floor=cfg.adv_std_floor,
-            fallback_scale=cfg.fallback_gspo_scale,
+            fallback_scale=adv_fb_scale,
         )
     else:
         advantages, active_mask = compute_gspo_advantages(
@@ -248,9 +260,18 @@ def train_step_on_trajectories(
         fallback_mask = torch.zeros_like(active_mask)
 
     active_gspo_count = float(active_mask.float().sum().item())
+    binary_gspo_count = float(binary_mask.float().sum().item())
+    fallback_gspo_count = float(fallback_mask.float().sum().item())
     active_gspo_frac = float(active_mask.float().mean().item())
     binary_gspo_frac = float(binary_mask.float().mean().item())
     fallback_gspo_frac = float(fallback_mask.float().mean().item())
+    if use_decoupled_fb:
+        if binary_gspo_count > 0.0:
+            eff_fb_weight = cfg.fallback_gspo_scale_pure_rl if lam <= 0.0 else cfg.fallback_gspo_scale_with_binary
+        else:
+            eff_fb_weight = cfg.fallback_gspo_scale
+    else:
+        eff_fb_weight = cfg.fallback_gspo_scale
 
     B = input_ids.size(0)
     # Count trajectories with at least one valid distill token for exact batch mean
@@ -312,7 +333,7 @@ def train_step_on_trajectories(
         guess_i = guess_mask[i : i + 1, :seq_len_i]
         skip_i = skip_mask[i : i + 1, :seq_len_i]
         tw_i = token_weights_mat[i : i + 1, :seq_len_i] if token_weights_mat is not None else None
-        rew_i = rewards[i : i + 1]
+        rew_i = distill_rewards[i : i + 1]
 
         use_gc_i = (not allow_adaptive_gc) or (seq_len_i > cfg.adaptive_grad_ckpt_max_len)
         if allow_adaptive_gc:
@@ -340,7 +361,15 @@ def train_step_on_trajectories(
                     tis_clip=cfg.tis_clip,
                     clip_eps_high=cfg.gspo_clip_eps_high,
                 )
-                scaled_g = g_loss_i / active_gspo_count
+                if use_decoupled_fb:
+                    if binary_mask[i].item() and binary_gspo_count > 0.0:
+                        scaled_g = g_loss_i / binary_gspo_count
+                    elif fallback_mask[i].item() and fallback_gspo_count > 0.0:
+                        scaled_g = (eff_fb_weight * g_loss_i) / fallback_gspo_count
+                    else:
+                        scaled_g = g_loss_i * 0.0
+                else:
+                    scaled_g = g_loss_i / active_gspo_count
                 loss_i = loss_i + scaled_g
                 g_acc_i = float(scaled_g.detach().item())
 
@@ -451,6 +480,7 @@ def train_step_on_trajectories(
         "active_gspo_frac": round(active_gspo_frac, 3),
         "binary_gspo_frac": round(binary_gspo_frac, 3),
         "fallback_gspo_frac": round(fallback_gspo_frac, 3),
+        "eff_fallback_weight": round(eff_fb_weight, 3),
         "mean_fallback_score": round(float(fallback_scores.mean().item()), 4),
         "active_distill_tokens": active_distill_tokens,
         "masked_guess_tokens": masked_guess_tokens,
@@ -587,6 +617,7 @@ def log_wandb_step(run: Any, stats: dict[str, Any]) -> None:
             "train/active_gspo_frac": stats["active_gspo_frac"],
             "train/binary_gspo_frac": stats.get("binary_gspo_frac", stats["active_gspo_frac"]),
             "train/fallback_gspo_frac": stats.get("fallback_gspo_frac", 0.0),
+            "train/eff_fallback_weight": stats.get("eff_fallback_weight", 0.0),
             "train/mean_fallback_score": stats.get("mean_fallback_score", 0.0),
             "train/active_distill_tokens": stats["active_distill_tokens"],
             "train/masked_guess_tokens": stats["masked_guess_tokens"],

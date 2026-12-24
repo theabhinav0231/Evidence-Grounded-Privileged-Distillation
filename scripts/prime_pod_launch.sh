@@ -24,18 +24,37 @@ REPO_URL="${REPO_URL:-https://github.com/theabhinav0231/Evidence-Grounded-Privil
 WORKDIR="${WORKDIR:-$HOME/opssmith-eg}"
 CACHE_DIR="${CACHE_DIR:-/cache}"
 MODE="${MODE:-egpd}"
-START_STEP="${START_STEP:-50}"
-STEPS="${STEPS:-100}"
+START_STEP="${START_STEP:-0}"
+STEPS="${STEPS:-70}"
+TASKS_PER_STEP="${TASKS_PER_STEP:-8}"
+GROUP_SIZE="${GROUP_SIZE:-8}"
 LR="${LR:-1.5e-5}"
+MIN_LR_RATIO="${MIN_LR_RATIO:-0.15}"
+WARMUP_STEPS="${WARMUP_STEPS:-4}"
 LAMBDA_INIT="${LAMBDA_INIT:-0.30}"
-LAMBDA_FLOOR="${LAMBDA_FLOOR:-0.15}"
-RESUME_FROM_HF="${RESUME_FROM_HF:-abhinav0231/opssmith-eg-qwen3-4b-egpd-v2}"
-RESUME_SUBDIR="${RESUME_SUBDIR:-}"
-HF_REPO="${HF_REPO:-abhinav0231/opssmith-eg-qwen3-4b-egpd-v2-100s}"
-WANDB_ID="${WANDB_ID-injdp41z}"
+LAMBDA_FLOOR="${LAMBDA_FLOOR:-0.12}"
+LAMBDA_ANNEAL_START_FRAC="${LAMBDA_ANNEAL_START_FRAC:-0.25}"
+LAMBDA_ANNEAL_END_FRAC="${LAMBDA_ANNEAL_END_FRAC:-0.55}"
+MIN_BINARY_GSPO_FOR_ANNEAL="${MIN_BINARY_GSPO_FOR_ANNEAL:-0.15}"
+LAMBDA_MAX_HOLD_FRAC="${LAMBDA_MAX_HOLD_FRAC:-0.48}"
+LAMBDA_GLIDE_STEPS="${LAMBDA_GLIDE_STEPS:-12}"
+LAMBDA_GRADUATION_PATIENCE="${LAMBDA_GRADUATION_PATIENCE:-3}"
+FALLBACK_GSPO_SCALE="${FALLBACK_GSPO_SCALE:-0.50}"
+FALLBACK_GSPO_SCALE_WITH_BINARY="${FALLBACK_GSPO_SCALE_WITH_BINARY:-0.30}"
+FALLBACK_GSPO_SCALE_PURE_RL="${FALLBACK_GSPO_SCALE_PURE_RL:-0.15}"
+UNJUSTIFIED_REWARD_SCALE="${UNJUSTIFIED_REWARD_SCALE:-0.5}"
+ACTION_WEIGHT="${ACTION_WEIGHT:-2.0}"
+THINK_WEIGHT="${THINK_WEIGHT:-0.7}"
+NEG_ADV_SCALE="${NEG_ADV_SCALE:-0.35}"
+CLIP_EPS_HIGH="${CLIP_EPS_HIGH:-0.28}"
+NO_PREFETCH="${NO_PREFETCH:-1}"
+RESUME_FROM_HF="${RESUME_FROM_HF-}"
+RESUME_SUBDIR="${RESUME_SUBDIR-}"
+HF_REPO="${HF_REPO:-abhinav0231/opssmith-eg-qwen3-4b-egpd-v3-8x8}"
+WANDB_ID="${WANDB_ID-}"
 WANDB_RESUME="${WANDB_RESUME:-allow}"
-WANDB_FORK_FROM="${WANDB_FORK_FROM:-}"
-WANDB_NAME="${WANDB_NAME:-egpd_v2_t8b_60steps_fresh_s42}"
+WANDB_FORK_FROM="${WANDB_FORK_FROM-}"
+WANDB_NAME="${WANDB_NAME:-egpd_v3_t8b_8x8_70steps_fresh_s42}"
 WANDB_BASE_URL="${WANDB_BASE_URL:-https://api.forge.coreweave.com}"
 SEED="${SEED:-42}"
 WORKERS="${WORKERS:-32}"
@@ -194,24 +213,33 @@ CMD=(
   --split train
   --start-step "$START_STEP"
   --steps "$STEPS"
-  --tasks-per-step 4
-  --group-size 8
+  --tasks-per-step "$TASKS_PER_STEP"
+  --group-size "$GROUP_SIZE"
   --rollout-workers "$WORKERS"
   --max-turns 14
   --max-seq-len 16384
   --max-new-tokens-turn0 4096
   --max-new-tokens 2048
   --lr "$LR"
-  --warmup-steps 5
+  --min-lr-ratio "$MIN_LR_RATIO"
+  --warmup-steps "$WARMUP_STEPS"
   --lambda-init "$LAMBDA_INIT"
   --lambda-floor "$LAMBDA_FLOOR"
+  --lambda-anneal-start-frac "$LAMBDA_ANNEAL_START_FRAC"
+  --lambda-anneal-end-frac "$LAMBDA_ANNEAL_END_FRAC"
+  --min-binary-gspo-for-anneal "$MIN_BINARY_GSPO_FOR_ANNEAL"
+  --lambda-max-hold-frac "$LAMBDA_MAX_HOLD_FRAC"
+  --lambda-glide-steps "$LAMBDA_GLIDE_STEPS"
+  --lambda-graduation-patience "$LAMBDA_GRADUATION_PATIENCE"
   --reward-mode evidence_fallback
-  --fallback-gspo-scale 0.5
-  --unjustified-reward-scale 1.0
-  --action-weight 2.0
-  --think-weight 0.7
-  --neg-adv-scale 0.35
-  --clip-eps-high 0.28
+  --fallback-gspo-scale "$FALLBACK_GSPO_SCALE"
+  --fallback-gspo-scale-with-binary "$FALLBACK_GSPO_SCALE_WITH_BINARY"
+  --fallback-gspo-scale-pure-rl "$FALLBACK_GSPO_SCALE_PURE_RL"
+  --unjustified-reward-scale "$UNJUSTIFIED_REWARD_SCALE"
+  --action-weight "$ACTION_WEIGHT"
+  --think-weight "$THINK_WEIGHT"
+  --neg-adv-scale "$NEG_ADV_SCALE"
+  --clip-eps-high "$CLIP_EPS_HIGH"
   --save-every 5
   --output-dir "$WORKDIR/results/${WANDB_NAME}"
   --wandb-project "opssmith-eg"
@@ -219,10 +247,17 @@ CMD=(
   --seed "$SEED"
 )
 
+if [ "$NO_PREFETCH" = "1" ]; then
+  CMD+=(--no-prefetch-sandboxes)
+fi
+
 if [ -n "$WANDB_FORK_FROM" ]; then
   CMD+=(--wandb-fork-from "$WANDB_FORK_FROM")
-elif [ -n "$WANDB_ID" ]; then
-  CMD+=(--wandb-id "$WANDB_ID" --wandb-resume "$WANDB_RESUME")
+else
+  unset WANDB_FORK_FROM
+  if [ -n "$WANDB_ID" ]; then
+    CMD+=(--wandb-id "$WANDB_ID" --wandb-resume "$WANDB_RESUME")
+  fi
 fi
 if [ -n "$RESUME_FROM_HF" ]; then
   CMD+=(--resume-from-hf "$RESUME_FROM_HF")

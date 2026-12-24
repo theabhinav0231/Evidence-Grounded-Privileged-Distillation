@@ -667,6 +667,182 @@ class TestTrainerLosses(unittest.TestCase):
             loaded_ts = json.loads((sd / "trainer_state.json").read_text(encoding="utf-8"))
             self.assertEqual(loaded_ts, tstate)
 
+    def test_decoupled_fallback_gspo_prevents_binary_dilution_and_tapers_in_pure_rl(self) -> None:
+        from trainer.train import train_step_on_trajectories
+        from scripts.colab_train_runner import _compute_step_binary_gspo_frac
+
+        def _make_traj(gid: str, r_idx: int, passed: bool, ev: float) -> RolloutTrajectory:
+            return RolloutTrajectory(
+                task_id=gid,
+                stack="fastapi_sqlite",
+                group_id=gid,
+                rollout_idx=r_idx,
+                prompt_token_ids=[1, 2, 3, 4],
+                system_text="sys",
+                user_text="usr",
+                turns=[TokenTurn(0, [5, 6, 7], [-2.0, -2.0, -2.0], [8], has_valid_cmd=True)],
+                reward=1.0 if passed else 0.0,
+                passed=passed,
+                metrics={"evidence_coverage": ev, "guess_rate": 0.0, "unjustified_success": False},
+            )
+
+        # 1 binary group (2 trajs) + 3 all-fail fallback groups (6 trajs)
+        trajs_mixed = [
+            _make_traj("g_bin", 0, True, 1.0),
+            _make_traj("g_bin", 1, False, 0.0),
+            _make_traj("g_fb1", 0, False, 1.0),
+            _make_traj("g_fb1", 1, False, 0.0),
+            _make_traj("g_fb2", 0, False, 1.0),
+            _make_traj("g_fb2", 1, False, 0.0),
+            _make_traj("g_fb3", 0, False, 1.0),
+            _make_traj("g_fb3", 1, False, 0.0),
+        ]
+
+        # Pure RL (lambda == 0.0): eff_fallback_weight must taper to 0.15 when binary groups exist
+        torch.manual_seed(0)
+        m1 = _DummyCausalLM(vocab_size=32, hidden=16)
+        cfg_pure = TrainConfig(
+            mode="egpd", total_steps=70, max_seq_len=64, lambda_init=0.0,
+            decouple_fallback_gspo=True, fallback_gspo_scale=0.5,
+            fallback_gspo_scale_with_binary=0.30, fallback_gspo_scale_pure_rl=0.15,
+        )
+        self.assertAlmostEqual(_compute_step_binary_gspo_frac(trajs_mixed, cfg_pure), 0.25, places=6)
+        st_pure = train_step_on_trajectories(m1, None, torch.optim.AdamW(m1.parameters(), lr=1e-3), trajs_mixed, 0, cfg_pure, torch.device("cpu"))
+        self.assertAlmostEqual(st_pure["binary_gspo_frac"], 0.25, places=3)
+        self.assertAlmostEqual(st_pure["fallback_gspo_frac"], 0.75, places=3)
+        self.assertAlmostEqual(st_pure["eff_fallback_weight"], 0.15, places=3)
+
+        # While lambda > 0: eff_fallback_weight must be 0.30 when binary groups exist
+        torch.manual_seed(0)
+        m2 = _DummyCausalLM(vocab_size=32, hidden=16)
+        cfg_boot = TrainConfig(
+            mode="egpd", total_steps=70, max_seq_len=64, lambda_init=0.30,
+            decouple_fallback_gspo=True, fallback_gspo_scale=0.5,
+            fallback_gspo_scale_with_binary=0.30, fallback_gspo_scale_pure_rl=0.15,
+        )
+        st_boot = train_step_on_trajectories(
+            m2, None, torch.optim.AdamW(m2.parameters(), lr=1e-3), trajs_mixed, 0, cfg_boot, torch.device("cpu"),
+            prompt_builder=lambda s, c, u: [1, 2, 3, 4],
+        )
+        self.assertAlmostEqual(st_boot["eff_fallback_weight"], 0.30, places=3)
+
+        # All-fail batch (binary_count == 0): eff_fallback_weight stays at full 0.50
+        trajs_allfail = trajs_mixed[2:]
+        torch.manual_seed(0)
+        m3 = _DummyCausalLM(vocab_size=32, hidden=16)
+        st_af = train_step_on_trajectories(m3, None, torch.optim.AdamW(m3.parameters(), lr=1e-3), trajs_allfail, 0, cfg_pure, torch.device("cpu"))
+        self.assertAlmostEqual(st_af["binary_gspo_frac"], 0.0, places=3)
+        self.assertAlmostEqual(st_af["eff_fallback_weight"], 0.50, places=3)
+
+        # Compare binary-only gradient magnitude: decoupled must be 4x stronger than coupled when 1/4 groups are binary
+        torch.manual_seed(0)
+        m_dec = _DummyCausalLM(vocab_size=32, hidden=16)
+        m_cpl = _DummyCausalLM(vocab_size=32, hidden=16)
+        m_cpl.load_state_dict(m_dec.state_dict())
+        # Give fallback groups tiny non-zero std (>= 1e-4) so they activate with negligible grad
+        trajs_bin_only_sig = [
+            _make_traj("g_bin", 0, True, 1.0),
+            _make_traj("g_bin", 1, False, 0.0),
+            _make_traj("g_fb1", 0, False, 0.5),
+            _make_traj("g_fb1", 1, False, 0.502),
+            _make_traj("g_fb2", 0, False, 0.5),
+            _make_traj("g_fb2", 1, False, 0.502),
+            _make_traj("g_fb3", 0, False, 0.5),
+            _make_traj("g_fb3", 1, False, 0.502),
+        ]
+        # Zero lr & high grad clip so weights don't move and exact accumulated gradient norm is preserved
+        opt_dec = torch.optim.SGD(m_dec.parameters(), lr=0.0)
+        opt_cpl = torch.optim.SGD(m_cpl.parameters(), lr=0.0)
+        cfg_dec = TrainConfig(mode="egpd", total_steps=70, max_seq_len=64, max_grad_norm=100.0, lambda_init=0.0, decouple_fallback_gspo=True, fallback_gspo_scale_pure_rl=0.0)
+        cfg_cpl = TrainConfig(mode="egpd", total_steps=70, max_seq_len=64, max_grad_norm=100.0, lambda_init=0.0, decouple_fallback_gspo=False, fallback_gspo_scale=0.5)
+        st_dec = train_step_on_trajectories(m_dec, None, opt_dec, trajs_bin_only_sig, 0, cfg_dec, torch.device("cpu"))
+        st_cpl = train_step_on_trajectories(m_cpl, None, opt_cpl, trajs_bin_only_sig, 0, cfg_cpl, torch.device("cpu"))
+        self.assertAlmostEqual(st_dec["active_gspo_frac"], 1.0, places=3)
+        self.assertAlmostEqual(st_cpl["active_gspo_frac"], 1.0, places=3)
+        gn_dec = sum(p.grad.norm().item() for p in m_dec.parameters() if p.grad is not None)
+        gn_cpl = sum(p.grad.norm().item() for p in m_cpl.parameters() if p.grad is not None)
+        self.assertGreater(gn_dec, 3.0 * gn_cpl)
+
+    def test_lambda_max_hold_frac_forces_monotonic_graduation(self) -> None:
+        from trainer.config import update_lambda_graduation_state
+
+        cfg = TrainConfig(
+            mode="egpd",
+            total_steps=70,
+            lambda_init=0.30,
+            lambda_floor=0.12,
+            lambda_anneal_start_frac=0.25,
+            lambda_anneal_end_frac=0.55,
+            min_binary_gspo_for_anneal=0.15,
+            lambda_max_hold_frac=0.48,
+            lambda_glide_steps=12,
+            lambda_graduation_patience=3,
+        )
+        prev_lam: float | None = None
+        gstep: int | None = None
+        glam: float | None = None
+        streak = 0
+        history: list[float] = []
+        for s in range(70):
+            # Binary GSPO stays stalled at 0.05 (< 0.15) the entire run
+            gstep, glam, streak = update_lambda_graduation_state(s, cfg, 0.02, 0.05, prev_lam, gstep, glam, streak)
+            lam = lambda_schedule(s, cfg, 0.02, 0.05, prev_lam, gstep, glam)
+            if prev_lam is not None:
+                self.assertLessEqual(lam, prev_lam + 1e-12)
+            prev_lam = lam
+            history.append(lam)
+
+        # Must force-latch at step 34 (34/69 = 0.493 >= 0.48) and reach 0.0 at step 46
+        self.assertEqual(gstep, 34)
+        self.assertAlmostEqual(history[34], 0.12, places=6)
+        self.assertAlmostEqual(history[46], 0.0, places=8)
+        self.assertAlmostEqual(history[69], 0.0, places=8)
+
+    def test_unjustified_success_not_shielded_by_opdvr_sign_gate(self) -> None:
+        from trainer.train import train_step_on_trajectories
+
+        # Teacher strongly disagrees with student tokens (logp_teacher < logp_old)
+        # With unjustified_success_reward_scale=0.5, unjustified pass gets negative distill grad (not zeroed by OPDVR)
+        torch.manual_seed(0)
+        m_just = _DummyCausalLM(vocab_size=32, hidden=16)
+        m_unj = _DummyCausalLM(vocab_size=32, hidden=16)
+        m_unj.load_state_dict(m_just.state_dict())
+
+        def _t(unj: bool) -> list[RolloutTrajectory]:
+            return [
+                RolloutTrajectory(
+                    task_id="t0",
+                    stack="fastapi_sqlite",
+                    group_id="g0",
+                    rollout_idx=0,
+                    prompt_token_ids=[1, 2, 3, 4],
+                    system_text="sys",
+                    user_text="usr",
+                    # logp_old = 0.0 > logp_teacher (which is < 0) => adv_d < 0 on all tokens!
+                    turns=[TokenTurn(0, [5, 6, 7], [0.0, 0.0, 0.0], [], teacher_context="L3", has_valid_cmd=True)],
+                    reward=1.0,
+                    passed=True,
+                    metrics={"evidence_coverage": 0.0 if unj else 1.0, "guess_rate": 0.0, "unjustified_success": unj},
+                )
+            ]
+
+        cfg = TrainConfig(
+            mode="egpd", total_steps=10, max_seq_len=64, lambda_init=0.30,
+            opdvr_sign_gate=True, unjustified_success_reward_scale=0.5,
+        )
+        st_j = train_step_on_trajectories(
+            m_just, None, torch.optim.SGD(m_just.parameters(), lr=0.0), _t(False), 0, cfg, torch.device("cpu"),
+            prompt_builder=lambda s, c, u: [1, 2, 3, 4],
+        )
+        st_u = train_step_on_trajectories(
+            m_unj, None, torch.optim.SGD(m_unj.parameters(), lr=0.0), _t(True), 0, cfg, torch.device("cpu"),
+            prompt_builder=lambda s, c, u: [1, 2, 3, 4],
+        )
+        # Justified pass has adv_d clamped to 0 by OPDVR -> distill_loss == 0.0
+        self.assertAlmostEqual(st_j["distill_loss"], 0.0, places=6)
+        # Unjustified pass is NOT shielded by OPDVR -> positive reverse-KL distill_loss > 0
+        self.assertGreater(st_u["distill_loss"], 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()

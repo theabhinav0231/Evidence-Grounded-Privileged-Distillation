@@ -191,6 +191,29 @@ def _save_checkpoint_state(
     )
 
 
+def _compute_step_binary_gspo_frac(trajs: list[RolloutTrajectory], cfg: TrainConfig) -> float:
+    """Compute current-step mixed binary GSPO fraction before lambda graduation check."""
+    if not trajs:
+        return 0.0
+    groups: dict[str, list[float]] = defaultdict(list)
+    for tr in trajs:
+        r = float(tr.reward)
+        if (
+            cfg.unjustified_success_reward_scale < 1.0
+            and tr.passed
+            and float(tr.metrics.get("unjustified_success", 0.0)) > 0.0
+        ):
+            r = float(cfg.unjustified_success_reward_scale)
+        groups[tr.group_id].append(r)
+    bin_active = 0
+    for vals in groups.values():
+        mean = sum(vals) / len(vals)
+        var = sum((v - mean) ** 2 for v in vals) / len(vals)
+        if math.sqrt(var) >= 1e-6:
+            bin_active += len(vals)
+    return bin_active / len(trajs)
+
+
 def _push_to_hf(
     hf_repo: str,
     adapter_dir: Path,
@@ -202,47 +225,32 @@ def _push_to_hf(
     if not hf_repo:
         return
     try:
-        from huggingface_hub import HfApi
+        from huggingface_hub import CommitOperationAdd, HfApi
 
         api = HfApi()
         api.create_repo(repo_id=hf_repo, repo_type="model", exist_ok=True)
-        api.upload_folder(
-            folder_path=str(adapter_dir),
-            repo_id=hf_repo,
-            path_in_repo=f"checkpoints/step_{step:04d}",
-            commit_message=f"[{mode}] Upload LoRA adapter at step {step}",
-        )
-        # Also update repo root with latest adapter for easy loading
-        api.upload_folder(
-            folder_path=str(adapter_dir),
-            repo_id=hf_repo,
-            path_in_repo="",
-            commit_message=f"[{mode}] Update latest LoRA adapter (step {step})",
-        )
+        ops: list[Any] = []
+        for p in sorted(adapter_dir.rglob("*")):
+            if p.is_file():
+                rel = p.relative_to(adapter_dir).as_posix()
+                ops.append(CommitOperationAdd(path_in_repo=f"checkpoints/step_{step:04d}/{rel}", path_or_fileobj=str(p)))
+                ops.append(CommitOperationAdd(path_in_repo=rel, path_or_fileobj=str(p)))
         if state_dir is not None and state_dir.is_dir():
             for fname in ("optimizer.pt", "trainer_state.json"):
                 fpath = state_dir / fname
                 if fpath.exists():
-                    api.upload_file(
-                        path_or_fileobj=str(fpath),
-                        path_in_repo=f"checkpoints/step_{step:04d}/{fname}",
-                        repo_id=hf_repo,
-                        commit_message=f"[{mode}] Upload {fname} at step {step}",
-                    )
-                    api.upload_file(
-                        path_or_fileobj=str(fpath),
-                        path_in_repo=fname,
-                        repo_id=hf_repo,
-                        commit_message=f"[{mode}] Update latest {fname} (step {step})",
-                    )
+                    ops.append(CommitOperationAdd(path_in_repo=f"checkpoints/step_{step:04d}/{fname}", path_or_fileobj=str(fpath)))
+                    ops.append(CommitOperationAdd(path_in_repo=fname, path_or_fileobj=str(fpath)))
         if metrics_path.exists():
-            api.upload_file(
-                path_or_fileobj=str(metrics_path),
-                path_in_repo="metrics.jsonl",
+            ops.append(CommitOperationAdd(path_in_repo="metrics.jsonl", path_or_fileobj=str(metrics_path)))
+        if ops:
+            api.create_commit(
                 repo_id=hf_repo,
-                commit_message=f"[{mode}] Update metrics.jsonl (step {step})",
+                repo_type="model",
+                operations=ops,
+                commit_message=f"[{mode}] Upload checkpoint + state at step {step}",
             )
-        print(f"[hf] Pushed step {step} checkpoint to https://huggingface.co/{hf_repo}", flush=True)
+        print(f"[hf] Pushed step {step} checkpoint (atomic commit, {len(ops)} ops) to https://huggingface.co/{hf_repo}", flush=True)
     except Exception as exc:
         print(f"[hf] Warning: failed to push step {step} to {hf_repo}: {exc}", flush=True)
 
@@ -268,14 +276,22 @@ def main() -> None:
     parser.add_argument("--no-grad-ckpt", action="store_true", help="Disable grad checkpointing (only for >=80GB VRAM)")
     parser.add_argument("--lora-r", type=int, default=16)
     parser.add_argument("--lr", type=float, default=1.5e-5)
+    parser.add_argument("--min-lr-ratio", type=float, default=0.1, help="Cosine LR decay floor ratio (min_lr = lr * ratio)")
     parser.add_argument("--warmup-steps", type=int, default=5)
     parser.add_argument("--lambda-init", type=float, default=0.30)
     parser.add_argument("--lambda-floor", type=float, default=0.15)
+    parser.add_argument("--lambda-anneal-start-frac", type=float, default=0.45, help="Training fraction when lambda starts decaying from lambda_init")
+    parser.add_argument("--lambda-anneal-end-frac", type=float, default=0.85, help="Training fraction for unheld cosine decay end")
+    parser.add_argument("--min-binary-gspo-for-anneal", type=float, default=0.20, help="Rolling binary GSPO threshold required for graduation")
+    parser.add_argument("--lambda-max-hold-frac", type=float, default=1.0, help="Hard ceiling (<1.0) forcing graduation latch by this fraction")
     parser.add_argument("--lambda-glide-steps", type=int, default=20, help="Smooth cosine glide steps -> 0.0 after one-way graduation")
     parser.add_argument("--lambda-graduation-patience", type=int, default=3, help="Consecutive steps meeting binary GSPO threshold before graduating")
     parser.add_argument("--reward-mode", choices=["binary", "evidence_fallback"], default="evidence_fallback")
     parser.add_argument("--fallback-gspo-scale", type=float, default=0.5)
-    parser.add_argument("--unjustified-reward-scale", type=float, default=1.0, help="Discount R=1 on unjustified_success (e.g. 0.5 in Stage-2)")
+    parser.add_argument("--fallback-gspo-scale-with-binary", type=float, default=0.30, help="Decoupled fallback GSPO weight alongside binary groups while lambda > 0")
+    parser.add_argument("--fallback-gspo-scale-pure-rl", type=float, default=0.15, help="Decoupled fallback GSPO weight alongside binary groups once lambda == 0")
+    parser.add_argument("--no-decouple-fallback-gspo", action="store_true", help="Disable decoupled binary/fallback GSPO normalization")
+    parser.add_argument("--unjustified-reward-scale", type=float, default=1.0, help="Discount R=1 on unjustified_success (e.g. 0.5)")
     parser.add_argument("--neg-adv-scale", type=float, default=0.35, help="SDAR soft attenuation of negative teacher gaps (1.0=v1)")
     parser.add_argument("--no-opdvr-gate", action="store_true", help="Disable OPDVR positive-only sign gate on R=1 trajectories")
     parser.add_argument("--action-weight", type=float, default=2.0, help="Distillation weight on post-</think> action tokens")
@@ -325,13 +341,21 @@ def main() -> None:
         lora_r=args.lora_r,
         lora_alpha=args.lora_r * 2,
         lr=args.lr,
+        min_lr_ratio=args.min_lr_ratio,
         warmup_steps=args.warmup_steps,
         gspo_clip_eps_high=args.clip_eps_high,
         reward_mode=args.reward_mode,
         fallback_gspo_scale=args.fallback_gspo_scale,
+        decouple_fallback_gspo=not args.no_decouple_fallback_gspo,
+        fallback_gspo_scale_with_binary=args.fallback_gspo_scale_with_binary,
+        fallback_gspo_scale_pure_rl=args.fallback_gspo_scale_pure_rl,
         unjustified_success_reward_scale=args.unjustified_reward_scale,
         lambda_init=args.lambda_init,
         lambda_floor=args.lambda_floor,
+        lambda_anneal_start_frac=args.lambda_anneal_start_frac,
+        lambda_anneal_end_frac=args.lambda_anneal_end_frac,
+        min_binary_gspo_for_anneal=args.min_binary_gspo_for_anneal,
+        lambda_max_hold_frac=args.lambda_max_hold_frac,
         lambda_glide_steps=args.lambda_glide_steps,
         lambda_graduation_patience=args.lambda_graduation_patience,
         neg_adv_scale=args.neg_adv_scale,
@@ -560,9 +584,14 @@ def main() -> None:
                 gspo_ready_streak = int(tstate.get("gspo_ready_streak", 0))
                 recent_pass_rates = [float(x) for x in tstate.get("recent_pass_rates", [])]
                 recent_binary_gspo_fracs = [float(x) for x in tstate.get("recent_binary_gspo_fracs", [])]
+                saved_psp = tstate.get("psp_history")
+                if isinstance(saved_psp, dict):
+                    for tk, vals in saved_psp.items():
+                        if isinstance(vals, list):
+                            psp_history[str(tk)] = [float(x) for x in vals[-16:]]
                 print(
                     f"[resume] Restored trainer_state.json (prev_lambda={prev_lambda}, "
-                    f"graduated_step={graduated_step}, streak={gspo_ready_streak})",
+                    f"graduated_step={graduated_step}, streak={gspo_ready_streak}, psp_tasks={len(psp_history)})",
                     flush=True,
                 )
             except Exception as exc:
@@ -578,6 +607,11 @@ def main() -> None:
                 f"prev_lambda={prev_lambda}, rolling_n={len(recent_pass_rates)}",
                 flush=True,
             )
+        if teacher_model is not None and graduated_step is not None and prev_lambda is not None and prev_lambda <= 0.0:
+            print("[resume] Checkpoint already graduated to lambda=0.0; freeing frozen teacher from CPU RAM.", flush=True)
+            del teacher_model
+            teacher_model = None
+            gc.collect()
         print(f"[resume] Loaded LoRA weights from {st_path}; resuming at step {args.start_step}", flush=True)
 
     # Advance RNG deterministically to start_step when resuming
@@ -590,6 +624,7 @@ def main() -> None:
     collapse_streak = 0
     stop_requested = False
     last_step_done = args.start_step - 1
+    last_trainer_state: dict[str, Any] | None = None
 
     def _handle_stop_signal(signum: int, _frame: Any) -> None:
         nonlocal stop_requested
@@ -759,6 +794,9 @@ def main() -> None:
             max_student_len = max(1024, cfg.max_seq_len - teacher_headroom)
             try:
                 for turn_idx in range(cfg.max_turns):
+                    if stop_requested:
+                        print(f"[signal] Stopping step {step} rollout at turn {turn_idx} for fast checkpoint flush.", flush=True)
+                        break
                     active = [
                         e for e in episodes
                         if not e["done"] and (max_student_len - len(e["seq_token_ids"])) >= 128
@@ -896,6 +934,15 @@ def main() -> None:
                     with ThreadPoolExecutor(max_workers=min(args.rollout_workers, len(active))) as pool:
                         list(pool.map(_exec_turn, zip(active, vllm_outs, t_ctxs, unlocked_lists, ep_max_toks_list)))
 
+                if stop_requested:
+                    _terminate_episodes(episodes)
+                    if args.hf_repo and has_adapter and last_step_done >= args.start_step:
+                        _move_optimizer(optimizer, cpu_dev)
+                        if last_trainer_state is not None:
+                            _save_checkpoint_state(state_dir, optimizer, last_trainer_state)
+                        _push_to_hf(args.hf_repo, adapter_dir, log_path, last_step_done, cfg.mode, state_dir=state_dir)
+                    break
+
                 # --- PHASE 3: Clean-Room Cold-Snapshot Verification in Parallel ---
                 def _grade(e: dict[str, Any]) -> RolloutTrajectory:
                     verify = sandbox_mgr.clean_room_verify(e["task_dir"], e["sandbox"])
@@ -926,12 +973,8 @@ def main() -> None:
 
                 with ThreadPoolExecutor(max_workers=min(args.rollout_workers, len(episodes))) as pool:
                     trajs = list(pool.map(_grade, episodes))
-            except Exception:
-                for e in episodes:
-                    try:
-                        e["sandbox"].terminate()
-                    except Exception:
-                        pass
+            except BaseException:
+                _terminate_episodes(episodes)
                 raise
 
             rollout_sec = round(time.time() - t_roll0, 2)
@@ -939,7 +982,7 @@ def main() -> None:
                 psp_history[tr.task_id].append(tr.reward)
             save_trajectories_jsonl(trajs, out_dir / f"step_{step:04d}_trajs.jsonl")
 
-            # Pre-spawn Step (step + 1) Modal sandboxes in the background while GPU runs Phase 4 training
+            # Optional: pre-spawn next step's sandboxes in background (disable for local Docker to save RAM)
             if (
                 not args.no_prefetch_sandboxes
                 and (step + 1) < cfg.total_steps
@@ -953,22 +996,16 @@ def main() -> None:
             gc.collect()
             torch.cuda.empty_cache()
 
-            # If using an external frozen teacher (e.g. Qwen3-8B), keep student on CPU during
-            # teacher scoring? train_step_on_trajectories swaps teacher to CUDA and back to CPU first,
-            # so keep student on CPU until after teacher scoring if VRAM is tight; with 4B (8GB) + 8B (16GB)
-            # = 24GB < 40GB, both fit, OR even safer: move student to CUDA right before student backward.
             model.to(cuda_dev)
             _move_optimizer(optimizer, cuda_dev)
             torch.cuda.reset_peak_memory_stats()
 
             step_pass_rate = sum(tr.reward for tr in trajs) / max(len(trajs), 1)
+            step_bin_gspo = _compute_step_binary_gspo_frac(trajs, cfg)
             recent_pass_rates.append(step_pass_rate)
+            recent_binary_gspo_fracs.append(step_bin_gspo)
             rolling_pr = sum(recent_pass_rates[-8:]) / len(recent_pass_rates[-8:])
-            rolling_bin_gspo = (
-                sum(recent_binary_gspo_fracs[-8:]) / len(recent_binary_gspo_fracs[-8:])
-                if recent_binary_gspo_fracs
-                else 0.0
-            )
+            rolling_bin_gspo = sum(recent_binary_gspo_fracs[-8:]) / len(recent_binary_gspo_fracs[-8:])
             graduated_step, graduated_lambda, gspo_ready_streak = update_lambda_graduation_state(
                 step=step,
                 cfg=cfg,
@@ -996,7 +1033,15 @@ def main() -> None:
                 graduated_lambda=graduated_lambda,
             )
             prev_lambda = float(stats["lambda"])
-            recent_binary_gspo_fracs.append(float(stats.get("binary_gspo_frac", 0.0)))
+            if teacher_model is not None and graduated_step is not None and prev_lambda <= 0.0:
+                print(
+                    f"[mem] Lambda permanently locked at 0.0 (graduated at step {graduated_step}); "
+                    f"freeing frozen teacher from CPU RAM.",
+                    flush=True,
+                )
+                del teacher_model
+                teacher_model = None
+                gc.collect()
             easy_tr = [tr for tr in trajs if task_is_easy.get(tr.task_id, False)]
             hard_tr = [tr for tr in trajs if not task_is_easy.get(tr.task_id, False)]
             stats["lr"] = round(current_lr, 8)
@@ -1037,18 +1082,20 @@ def main() -> None:
                     "gspo_ready_streak": gspo_ready_streak,
                     "recent_pass_rates": recent_pass_rates[-8:],
                     "recent_binary_gspo_fracs": recent_binary_gspo_fracs[-8:],
+                    "psp_history": {k: [float(x) for x in v[-16:]] for k, v in psp_history.items() if v},
                 }
 
             last_step_done = step
+            last_trainer_state = _current_trainer_state()
             if stop_requested:
                 print(f"[signal] Clean stop at step {step}; flushing latest checkpoint to HF.", flush=True)
-                _save_checkpoint_state(state_dir, optimizer, _current_trainer_state())
+                _save_checkpoint_state(state_dir, optimizer, last_trainer_state)
                 if args.hf_repo and has_adapter:
                     _push_to_hf(args.hf_repo, adapter_dir, log_path, step, cfg.mode, state_dir=state_dir)
                 break
 
             if args.hf_repo and ((step + 1) % cfg.save_every == 0 or step == cfg.total_steps - 1):
-                _save_checkpoint_state(state_dir, optimizer, _current_trainer_state())
+                _save_checkpoint_state(state_dir, optimizer, last_trainer_state)
                 _push_to_hf(args.hf_repo, adapter_dir, log_path, step, cfg.mode, state_dir=state_dir)
 
             # Early-stop guard against thinking collapse / format degradation (saves GPU credits)
@@ -1066,7 +1113,7 @@ def main() -> None:
                     )
                     if collapse_streak >= cfg.collapse_patience:
                         print("[GUARD] Early-stopping run to prevent wasting compute on collapsed policy.", flush=True)
-                        _save_checkpoint_state(state_dir, optimizer, _current_trainer_state())
+                        _save_checkpoint_state(state_dir, optimizer, last_trainer_state)
                         if args.hf_repo:
                             _push_to_hf(args.hf_repo, adapter_dir, log_path, step, cfg.mode, state_dir=state_dir)
                         break
@@ -1077,6 +1124,12 @@ def main() -> None:
         print(f"[abort] Caught {type(exc).__name__}: {exc}", flush=True)
         if args.hf_repo and has_adapter and last_step_done >= args.start_step:
             print(f"[abort] Best-effort HF flush at step {last_step_done}...", flush=True)
+            try:
+                _move_optimizer(optimizer, cpu_dev)
+                if last_trainer_state is not None:
+                    _save_checkpoint_state(state_dir, optimizer, last_trainer_state)
+            except Exception as save_exc:
+                print(f"[abort] Warning: failed to refresh checkpoint_state before flush: {save_exc}", flush=True)
             _push_to_hf(args.hf_repo, adapter_dir, log_path, last_step_done, cfg.mode, state_dir=state_dir if state_dir.is_dir() else None)
         raise
     finally:

@@ -51,15 +51,19 @@ class TrainConfig:
     adv_eps: float = 1e-6
     adv_std_floor: float = 0.25         # Dr.GRPO std floor prevents 1/8 outlier gradient spikes
     reward_mode: Literal["binary", "evidence_fallback"] = "evidence_fallback"
-    fallback_gspo_scale: float = 0.5    # Scale factor for verified evidence-progress RL on 0/G all-fail groups
-    unjustified_success_reward_scale: float = 1.0  # Discount R=1 -> scale on unjustified_success (e.g. 0.5 in Stage-2)
+    fallback_gspo_scale: float = 0.5    # Scale factor for verified evidence-progress RL on 0/G all-fail steps
+    decouple_fallback_gspo: bool = True # Normalize binary and fallback GSPO pools separately so binary is never diluted
+    fallback_gspo_scale_with_binary: float = 0.30  # Fallback weight alongside binary groups while lambda > 0
+    fallback_gspo_scale_pure_rl: float = 0.15      # Fallback weight alongside binary groups once lambda == 0
+    unjustified_success_reward_scale: float = 1.0  # Discount R=1 -> scale on unjustified_success (e.g. 0.5)
 
     # EGPD v2 (Causal Evidence Gating + SDAR soft-negative + OPDVR sign gate + action focus + adaptive lambda)
     lambda_init: float = 0.30           # Initial distillation weight
     lambda_floor: float = 0.15          # Hold-down floor until sustained binary GSPO triggers one-way graduation
     lambda_anneal_start_frac: float = 0.45
     lambda_anneal_end_frac: float = 0.85
-    min_binary_gspo_for_anneal: float = 0.20  # Hold lambda >= lambda_floor until rolling binary GSPO >= 20%
+    min_binary_gspo_for_anneal: float = 0.20  # Hold lambda >= lambda_floor until rolling binary GSPO >= threshold
+    lambda_max_hold_frac: float = 1.0   # Optional hard ceiling (<1.0) forcing graduation latch by this training fraction
     lambda_glide_steps: int = 20        # Smooth cosine glide steps from graduated_lambda -> 0.0 after graduation
     lambda_graduation_patience: int = 3 # Consecutive steps meeting binary GSPO criterion before permanent graduation
     beta_success: float = 0.2           # Down-weight distillation on R=1 trajectories
@@ -188,6 +192,17 @@ def update_lambda_graduation_state(
         gspo_ready_streak += 1
     else:
         gspo_ready_streak = 0
+
+    # Optional hard cap guarantees transition to pure RL even if binary GSPO hovers just below threshold
+    if cfg.lambda_max_hold_frac < 1.0 and frac >= cfg.lambda_max_hold_frac:
+        cur_lam = lambda_schedule(
+            step,
+            cfg,
+            recent_pass_rate=recent_pass_rate,
+            recent_binary_gspo_frac=recent_binary_gspo_frac,
+            prev_lambda=prev_lambda,
+        )
+        return step, cur_lam, gspo_ready_streak
 
     patience = max(int(cfg.lambda_graduation_patience), 1)
     if gspo_ready_streak >= patience:
