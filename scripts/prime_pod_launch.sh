@@ -102,6 +102,7 @@ python3 -m pip install -q \
   "peft>=0.15.0" \
   "safetensors>=0.4.5" \
   "huggingface_hub>=0.30.0" \
+  "Brotli>=1.2.0" \
   "datasets>=2.18.0" \
   "wandb>=0.19.0" \
   "pyyaml>=6.0"
