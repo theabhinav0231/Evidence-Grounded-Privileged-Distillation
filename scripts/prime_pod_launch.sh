@@ -32,7 +32,7 @@ LAMBDA_FLOOR="${LAMBDA_FLOOR:-0.15}"
 RESUME_FROM_HF="${RESUME_FROM_HF:-abhinav0231/opssmith-eg-qwen3-4b-egpd-v2}"
 RESUME_SUBDIR="${RESUME_SUBDIR:-}"
 HF_REPO="${HF_REPO:-abhinav0231/opssmith-eg-qwen3-4b-egpd-v2-100s}"
-WANDB_ID="${WANDB_ID:-injdp41z}"
+WANDB_ID="${WANDB_ID-injdp41z}"
 WANDB_RESUME="${WANDB_RESUME:-allow}"
 WANDB_FORK_FROM="${WANDB_FORK_FROM:-}"
 WANDB_NAME="${WANDB_NAME:-egpd_v2_t8b_60steps_fresh_s42}"
@@ -218,10 +218,10 @@ CMD=(
   --seed "$SEED"
 )
 
-if [ -n "$WANDB_ID" ]; then
-  CMD+=(--wandb-id "$WANDB_ID" --wandb-resume "$WANDB_RESUME")
-elif [ -n "$WANDB_FORK_FROM" ]; then
+if [ -n "$WANDB_FORK_FROM" ]; then
   CMD+=(--wandb-fork-from "$WANDB_FORK_FROM")
+elif [ -n "$WANDB_ID" ]; then
+  CMD+=(--wandb-id "$WANDB_ID" --wandb-resume "$WANDB_RESUME")
 fi
 if [ -n "$RESUME_FROM_HF" ]; then
   CMD+=(--resume-from-hf "$RESUME_FROM_HF")
