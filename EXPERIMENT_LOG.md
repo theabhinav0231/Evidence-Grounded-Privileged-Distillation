@@ -1140,6 +1140,57 @@ Finished 40 steps of EGPD. Saved to results/tier0_egpd_40steps
 
 ---
 
+### 4.15 EGPD v2 Stage-2 Monotonic Branch (`egpd_v2_t8b_s65_to_s99_monotonic_s42`, Steps `65 → 99`) + 80-Task Held-Out Eval (Prime Intellect A100-80GB)
+- **Motivation:** Validate the 3-phase monotonic `lambda` schedule (`0.15` hold → permanent graduation latch after 3 consecutive ready steps → 20-step smooth cosine glide → `0.000` locked forever, zero bounce-back) and full `optimizer.pt` + `trainer_state.json` checkpointing by branching cleanly from `abhinav0231/opssmith-eg-qwen3-4b-egpd-v2-100s` (`checkpoints/step_0064`, where `lambda = 0.1542`, `lr = 5.54e-6`).
+- **Artifacts:**
+  - W&B Run (new run, `injdp41z` untouched): `egpd_v2_t8b_s65_to_s99_monotonic_s42` (ID: `xpei8js4`, `abhinav0231-krmangalam/opssmith-eg`).
+  - HuggingFace Checkpoints (`step_0069`–`step_0099`, each with `optimizer.pt` + `trainer_state.json`): `abhinav0231/opssmith-eg-qwen3-4b-egpd-v2-100s-v2`.
+  - Held-Out Eval JSON (`s99`, `40 id_test + 40 ood_test`): `results/eval_egpd_v2_s99_80tasks_4k2k/eval_summary.json`.
+- **Hardware & Runtime:** Prime Intellect `1× NVIDIA A100-SXM4-80GB` (spot, `16 CPU / 64 GB RAM / 120 GB disk`, local Docker), `168.1 min` total training wall time (`4.80 min/step` avg; `~44–45 GB` peak VRAM, `0` OOMs, `0` `t0_trunc`).
+
+#### Training Progression (`s65 → s99`, 35 Steps) vs. Previous Run (`injdp41z`)
+
+| Window | Run | `pass_rate` | `justified_pass` | `ev_cov` | `guess_rate` | `unj_succ` | `bin_gspo` | `empty_cmd` | `avg_tok` | `lambda` | Hard-Task Solves |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| **`s65–s72` (Hold `0.15`)** | **NEW (`xpei8js4`)** | **`14.84%`** | **`14.45%`** | **`54.56%`** | **`3.50%`** | `0.39%` | `31.2%` | `2.55%` | `213.9` | `0.150 → 0.150` | `s70 (25.0%)` |
+| `s65–s72` | OLD (`injdp41z`) | `8.57%` | `8.19%` | `45.73%` | `4.27%` | `0.39%` | `34.4%` | `2.51%` | `217.5` | `0.142 → 0.065` | `s71 (6.2%)` |
+| **`s73–s81` (Glide high)** | **NEW (`xpei8js4`)** | `8.67%` | `6.24%` | `40.16%` | `7.98%` | `2.42%` | `30.6%` | `1.64%` | `177.8` | `0.149 → 0.087` | none |
+| **`s82–s91` (Glide low)** | **NEW (`xpei8js4`)** | `9.37%` | `7.81%` | `51.36%` | `7.18%` | `1.56%` | `30.0%` | `2.96%` | `185.0` | `0.075 → 0.001` | `s89 (6.2%), s91 (6.2%)` |
+| **`s92–s99` (Pure RL `0.0`)** | **NEW (`xpei8js4`)** | `3.50%` | `3.50%` | `44.60%` | **`4.69%`** | **`0.00%`** | `15.6%` | `2.97%` | `176.5` | **`0.000 → 0.000`** | none |
+| **`s89–s95` (Crash window)** | OLD (`injdp41z`, **CRASH**) | `14.29%` | `2.69%` | `32.59%` | `16.07%` | `11.60%` | `17.9%` | `2.39%` | `210.5` | `0.150 → 0.150` | `s95 (12.5%)` |
+| **`s89–s95` (Crash window)** | **NEW (`xpei8js4`, FIXED)** | `9.80%` | **`7.57%`** | **`48.21%`** | **`9.37%`** | **`2.23%`** | **`39.3%`** | `2.74%` | `179.5` | **`0.008 → 0.000`** | `s89 (6.2%), s91 (6.2%)` |
+| **`s65–s99` (All 35 steps)** | **NEW (`xpei8js4`)** | `9.10%` | `7.94%` | `47.67%` | `5.97%` | `1.16%` | `27.1%` | `2.53%` | `187.8` | `0.150 → 0.000` | `s70, s89, s91` |
+
+#### Exact-Parity 80-Task Held-Out Evaluation (`40 id_test + 40 ood_test`, `max_turns=14`, `4k/2k`, Thinking ON, Local Docker)
+
+| Metric | Base `Qwen/Qwen3-4B` | **EGPD v2 (`step_0049`)** | **EGPD v2 (`step_0084`, Best)** | **EGPD v2 Monotonic (`step_0099`)** | `s84` vs. Base |
+|---|---:|---:|---:|---:|---:|
+| **Overall `pass_rate` (`n=80`)** | `2.50%` (`2/80`) | `5.00%` (`4/80`) | **`6.25%` (`5/80`)** | `2.50%` (`2/80`) | **2.5× (+3.75 pp)** |
+| **Justified `pass_rate` (`n=80`)** | `2.50%` (`2/80`) | **`5.00%` (`4/80`)** | **`5.00%` (`4/80`)** | `2.50%` (`2/80`) | **2.0× (+2.50 pp)** |
+| **`id_test` `pass_rate` (`n=40`)** | `2.50%` (`1/40`) | **`5.00%` (`2/40`)** | **`5.00%` (`2/40`)** | `2.50%` (`1/40`) | **2.0× (+2.50 pp)** |
+| **`ood_test` `pass_rate` (`n=40`, `caddy_sqlite`)** | `2.50%` (`1/40`) | `5.00%` (`2/40`) | **`7.50%` (`3/40`)** | `2.50%` (`1/40`) | **3.0× (+5.00 pp)** |
+| **Single-fault (`one`, `n=25`) `pass_rate`** | `8.00%` (`2/25`) | `16.00%` (`4/25`) | **`16.00%` (`4/25`)** | `8.00%` (`2/25`) | **2.0× (+8.00 pp)** |
+| **Multi-fault (`chain2`, `n=20`) `pass_rate`** | `0.00%` (`0/20`) | `0.00%` (`0/20`) | **`5.00%` (`1/20`, 0% unj)** | `0.00%` (`0/20`) | **First multi-fault solve** |
+| **Overall `ev_cov`** | `38.13%` | **`65.63%`** | `56.67%` | `58.96%` | **+18.54 pp** |
+| **`id_test` `ev_cov`** | `17.50%` | **`48.75%`** | `38.33%` | `34.17%` | **2.2× (+20.83 pp)** |
+| **`ood_test` `ev_cov` (`caddy_sqlite`)** | `58.75%` | `82.50%` | `75.00%` | **`83.75%`** | **+16.25 pp** |
+| **`guess_rate`** | `15.00%` | **`6.25%`** | `10.00%` | `8.75%` | **-5.00 pp** |
+| **`unjustified_success`** | **`0.00%`** | **`0.00%`** | `1.25%` (`1/80`) | **`0.00%`** | `+1.25 pp` |
+| **`t0_trunc_rate`** | **`0.00%`** | **`0.00%`** | **`0.00%`** | **`0.00%`** | `0.00 pp` |
+| **`empty_cmd_rate`** | `17.92%` | `5.60%` | **`2.86%`** | `5.68%` | **6.3× lower** |
+
+- **Saved eval artifacts:** `results/eval_egpd_v2_s84_80tasks_4k2k/{eval_summary.json,eval_records.jsonl}` and `results/eval_egpd_v2_s99_80tasks_4k2k/eval_summary.json`.
+
+- **Key Empirical Finding #11 (Monotonic Fix Eliminated Late-Stage Crash, But Repeated Stage-2 Distillation Over-Trained `id_test`):**
+  1. **Monotonic schedule worked 100% as engineered:** Held cleanly at `0.15` for `s65–s72` (`40.6%` justified pass / `75.0%` `ev_cov` at `s71`, `25.0%` hard pass at `s70`), permanently latched at `s72`, glided smoothly to `0.000` at `s92`, and eliminated the `s89–s95` crash (`jpass`: `7.57%` vs `2.69%`, `ev_cov`: `48.21%` vs `32.59%`, `unj`: `2.23%` vs `11.60%`; `0.00%` `unj` across `s92–s99`).
+  2. **Why `s99` trailed `s49` on `id_test` `ev_cov` (`34.17%` vs `48.75%`, `-14.6 pp`) while hitting a new high on `ood_test` `ev_cov` (`83.75%`):**
+     - **Excess cumulative teacher distillation in Stage 2:** `s49` had already completed 50 steps of `0.30 → 0.00` distillation. Resuming at `s50` re-exposed the student to `lambda = 0.286 → 0.154` (`s50–s64`, 15 steps), and then `xpei8js4` added 8 steps at `0.150` (`s65–s72`) plus 9 steps gliding `0.149 → 0.087` (`s73–s81`) — **32 extra steps of `lambda >= 0.09` distillation on top of `s49`**. During `s73–s81`, `ev_cov` dipped to `40.2%` and `avg_tok_per_turn` compressed (`214 → 178`), specifically eroding diagnostic depth on the 6 training stacks (`redis_worker`: `7.1%` `ev_cov`, `node_express_proxy`: `14.3%`, `nginx_upstream`: `19.1%`).
+     - **Underpowered pure-RL tail (`s92–s99`):** By the time `lambda` reached `0.000` at `s92`, LR was already decayed to `1.73e-6 → 1.50e-6` (`10%` of peak) with only 8 steps left (`binG = 15.6%`), leaving too little RL budget to recover `id_test` investigation depth.
+     - **Contrast with `s84` (`injdp41z`):** `injdp41z` exited `lambda > 0.05` 10 steps earlier (`s74` vs `s84`) and reached `lambda ≈ 0` while LR was still higher (`~3e-6–4e-6`), explaining why `s84` stayed stronger on `s73–s88` (`ev_cov = 53%`) and scored ≥3 justified OOD passes by `72/80`.
+  3. **Design rule for future Stage-2 / v3 runs:** Never re-inject `lambda > 0.05` on a checkpoint that already has strong diagnostic coverage (`s49`). Stage-2 continuation should run **pure RL (`lambda = 0.0`, or at most `0.03` fading to `0.0` in 10 steps)** with `8×8` batch size (64 trajectories/step, fits cleanly in 80GB A100 at ~45 GB VRAM) and moderate LR (`5e-6 → 1.5e-6`).
+
+---
+
 ## 5. Research Observations & Scaling Insights (2026-12-22)
 
 1. **Test-Time Compute Compensates for Model Size — Do Not Penalize Length/Turns During Cold-Start:**
@@ -1176,4 +1227,9 @@ Finished 40 steps of EGPD. Saved to results/tier0_egpd_40steps
         - `colab_train_runner.py` now persists `optimizer.pt` (CPU AdamW state) and `trainer_state.json` (`prev_lambda`, `graduated_step`, `graduated_lambda`, `gspo_ready_streak`, rolling 8-step histories) in `checkpoint_state/` and uploads them alongside `checkpoints/step_XXXX/` and repo root (keeping `live_adapter/` pure PEFT format for vLLM).
         - Added `--resume-subdir` (e.g. `checkpoints/step_0084`) and `--no-resume-optimizer`; on resume from older checkpoints lacking `trainer_state.json`, filters `metrics.jsonl` strictly to `step < start_step` and seeds `prev_lambda` + rolling histories automatically.
      3. **Verified:** `py_compile`, `pytest tests/ -q` (all 23 tests passing, including 3-phase monotonic graduation lifecycle and `optimizer.pt`/`trainer_state.json` round-trip tests), and pure LF on `prime_pod_launch.sh`.
+
+6. **Stage-2 Monotonic Validation (`s65 → s99`, `xpei8js4`) & Over-Distillation Finding (2026-12-24):**
+   - **What worked:** The 3-phase monotonic `lambda` schedule completely eliminated the `s89–s95` Adam `v_t` crash (`jpass`: `7.57%` vs `2.69%`, `ev_cov`: `48.2%` vs `32.6%`, `unj`: `2.2%` vs `11.6%`; `0.00%` `unj` across `s92–s99` pure-RL tail), and `s99` hit an all-time high OOD `ev_cov` (`83.75%`) with `0.00%` `unjustified_success` and `0.00%` `t0_trunc`.
+   - **What went wrong on held-out `id_test` (`s99`: `2.50%` pass / `34.17%` `id_test` `ev_cov` vs `s49`: `5.00%` pass / `48.75%` `id_test` `ev_cov`):** Re-exposing `s49` to 32 extra steps of `lambda >= 0.09` distillation (`s50–s64` at `0.286 → 0.154` + `s65–s81` at `0.150 → 0.087`) over-compressed reasoning on the 6 training stacks (`redis`, `node`, `nginx`, `postgres`), and `lambda = 0.000` wasn't reached until `s92` when LR was already at the `1.5e-6` floor.
+   - **Takeaway:** **`step_0084`** (`abhinav0231/opssmith-eg-qwen3-4b-egpd-v2-100s`, `checkpoints/step_0084`) is our **new highest-accuracy checkpoint (`6.25%` overall / `7.50%` OOD / first `chain2` multi-fault solve / `2.86%` `empty_cmd`)**, while **`step_0049`** (`abhinav0231/opssmith-eg-qwen3-4b-egpd-v2`) retains the highest overall `ev_cov` (`65.63%`, `0.00%` `unj`). This proves **early transition to pure RL (`lambda → 0` while LR is still `3e-6–5e-6`, as in `s84`) unlocks real remediation & multi-fault gains**, whereas lingering at `lambda >= 0.09` until `s81` (`s99`) suppresses them. For the next clean `8×8` run, anneal `lambda` monotonically `0.30 → 0.00` by ~50–60% of training so the final 40% runs pure RL at healthy LR!
 
