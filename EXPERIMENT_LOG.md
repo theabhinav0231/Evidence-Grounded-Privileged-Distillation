@@ -1191,12 +1191,16 @@ Finished 40 steps of EGPD. Saved to results/tier0_egpd_40steps
 
 ---
 
-### 4.16 EGPD v3 Clean `8×8` Run (`egpd_v3_t8b_8x8_70steps_fresh_s42`, In Progress — Prime Intellect Spot A100-80GB)
+### 4.16 EGPD v3 Clean `8×8` Run (`egpd_v3_t8b_8x8_70steps_fresh_s42`, Paused at `s39` + 80-Task Eval — Prime Intellect Spot A100-80GB)
 - **Code Commit:** `23c7a5e` (`feat(egpd-v3): decoupled binary/fallback GSPO, max-hold graduation cap, 8x8 RAM/spot hardening, and fresh launch defaults`; **26/26** unit tests passing).
-- **Artifacts & Live Infra:**
+- **Artifacts & Infra:**
   - **W&B Run (fresh run on `opssmith-eg`, `injdp41z` & `xpei8js4` untouched):** `q8fw3546` (`egpd_v3_t8b_8x8_70steps_fresh_s42`, `https://forge.coreweave.com/wandb/abhinav0231-krmangalam/opssmith-eg/runs/q8fw3546`).
-  - **HF Repo (fresh):** `abhinav0231/opssmith-eg-qwen3-4b-egpd-v3-8x8` (atomic single-commit checkpoints every 5 steps with `optimizer.pt` + `trainer_state.json`).
-  - **Prime Intellect GPU Sandbox (Part 1, 5-hr timeout):** `mtvm10bx9t5g0u7wjtdv0f3r` (`1× A100-SXM4-80GB` spot, `16 CPU / 80 GB RAM / 120 GB disk`, `--timeout-minutes 300`, volume `opssmith-cache:/cache:rw`, image `pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime`, local `dockerd` `overlay2`; `220/220` train images prebuilt in `77.0s`, `0` failures).
+  - **HF Repo (fresh):** `abhinav0231/opssmith-eg-qwen3-4b-egpd-v3-8x8` (atomic single-commit checkpoints every 5 steps: `step_0004` through `step_0039`, each with `adapter_model.safetensors` + `optimizer.pt` + `trainer_state.json`).
+  - **Prime Intellect GPU Sandboxes (`1× A100-SXM4-80GB` spot, `16 CPU / 80 GB RAM / 120 GB disk`, `opssmith-cache:/cache:rw`, local `dockerd`):**
+    - Part 1 (`s00–s19`): `mtvm10bx9t5g0u7wjtdv0f3r` (`$12.20`, 20 steps, 1,280 trajectories).
+    - Part 2 (`s20–s34`): `p9en4n2ny2o4gdywgj1lmyue` (`$10.40`, 15 steps, 960 trajectories; seamless `optimizer.pt` + `trainer_state.json` + W&B `q8fw3546` resume; **permanent graduation latched on schedule at `s29`**).
+    - Part 3 (`s35–s39` + 80-task held-out eval): `asu0qj0iz3itx2jm0uyp75gj` (`$4.99`, 5 steps + 11-min 80-task eval). Total `s00–s39` + eval cost: **`$27.59`** (`0` OOMs, `0` crashes).
+  - **Saved Eval Artifacts:** `results/eval_egpd_v3_s39_80tasks_4k2k/{eval_summary.json,eval_records.jsonl}`.
 - **EGPD v3 Algorithmic, Schedule & Systems Upgrades (vs. EGPD v2):**
   1. **Decoupled Binary vs. Fallback GSPO Normalization (`trainer/train.py`, `trainer/config.py`):** Fixed a 4×–8× binary gradient dilution bug where `active_gspo_count = binary_count + fallback_count` diluted mixed pass/fail groups whenever all-fail fallback groups were present. Binary and fallback pools are now normalized independently (`mean(binary) + eff_fb_weight * mean(fallback)`): `eff_fb_weight = 0.30` alongside binary groups while `lambda > 0`, tapering to `0.15` once `lambda = 0.0` (pure RL tail), and staying `0.50` on all-fail steps (`binary_count == 0`).
   2. **Earlier Monotonic Graduation + Hard Ceiling (`lambda_max_hold_frac = 0.48`):** Exposed all schedule flags on CLI and tuned for `70` steps (`8×8 = 4,480` trajectories): `lambda_init = 0.30`, `lambda_floor = 0.12`, `lambda_anneal_start_frac = 0.25` (s17), `lambda_anneal_end_frac = 0.55` (s38), `min_binary_gspo_for_anneal = 0.15`, `lambda_graduation_patience = 3`, `lambda_max_hold_frac = 0.48` (s33–s34 hard cap), `lambda_glide_steps = 12` → guarantees `lambda = 0.000` by **s41–s46 (~60%)**, leaving **~24–29 pure-RL steps (1,536–1,856 trajectories)** at healthy LR (`lr = 1.5e-5`, `warmup_steps = 4`, `min_lr_ratio = 0.15` → **`lr ≈ 6.5e-6 → 2.25e-6`** across the pure-RL tail).
@@ -1205,10 +1209,28 @@ Finished 40 steps of EGPD. Saved to results/tier0_egpd_40steps
      - Fixed `RESUME_FROM_HF` (`:-` → `-`) in `prime_pod_launch.sh` so fresh runs (`RESUME_FROM_HF=""`) never silently resume `s49`, and enforced `unset WANDB_FORK_FROM` when empty.
      - Disabled sandbox prefetching for local Docker (`--no-prefetch-sandboxes`) and bumped VM RAM to `80 GB` to eliminate Phase 4 RAM overlap; frees frozen `Qwen3-8B` teacher (`~16 GB` CPU RAM) automatically once permanently graduated to `lambda = 0.0`.
      - Switched HF checkpointing to a single atomic `api.create_commit(...)` (replacing 7 commits/checkpoint), added mid-rollout `SIGTERM` fast-flush + `except BaseException:` container cleanup, fixed stale `state_dir` on abort flush, persisted `psp_history` in `trainer_state.json`, and removed the 1-step lag on `rolling_bin_gspo`.
-- **Verified Step 0 Telemetry (`[STEP 000/069]`):**
-  - `binary_gspo_frac = 0.25` (2/8 tasks mixed pass/fail on Step 0 — both easy and hard multi-fault solved: `easy_pass = 3.1%`, `hard_pass = 3.1%`, `unjustified_success = 0.0%`), `fallback_gspo_frac = 0.625`, `eff_fallback_weight = 0.30`.
-  - `evidence_coverage = 33.9%`, `guess_rate = 14.1%`, `empty_cmd_rate = 7.4%`, `t0_trunc_rate = 0.0%`, `avg_tok_per_turn = 447.1`.
-  - `rollout_kl = 0.00138`, `mean_tis_ratio = 0.9995`, `distill_loss = 0.07363`, `active_distill_tokens = 294,812`, `peak_vram_gb = 41.34 / 80 GB`, `host_ram_used ≈ 6.8 / 78 GiB`, `total_step_wall_sec = 865.25s` (first-step cold boot + Triton JIT).
+- **5-Step Training Trajectory (`s00–s39`, 40 steps = 2,560 trajectories; binary RL active on 38/40 steps = 95%, including 26 consecutive steps `s14–s39`):**
+  | Steps | `lambda` | `pass_rate` | `justified_pass` | `ev_cov` | `guess_rate` | `unj` | `bin_gspo>0` | Notes |
+  |---|---:|---:|---:|---:|---:|---:|---:|---|
+  | `s00–s04` | `0.300 → 0.300` | 8.1% | 8.1% | 37.3% | 14.1% | 0.0% | 4/5 | Step 0 solved both easy & hard (`bin=0.25`) |
+  | `s05–s09` | `0.300 → 0.300` | 14.7% | 11.3% | 33.1% | 15.0% | 3.4% | 5/5 | Peak `s8: 35.9%` pass (`15.6%` hard) |
+  | `s10–s14` | `0.300 → 0.300` | 10.0% | 8.4% | 30.0% | 13.4% | 1.6% | 4/5 | `s12: 25.0%` hard pass |
+  | `s15–s19` | `0.300 → 0.296` | 8.7% | 7.8% | 31.1% | 13.1% | 0.9% | 5/5 | Smooth cosine decay starts (`s17`) |
+  | `s20–s24` | `0.290 → 0.228` | 13.4% | 12.5% | 36.4% | 10.3% | 0.9% | 5/5 | Part 2 seamless resume (`s24: 21.9%` pass) |
+  | `s25–s29` | `0.209 → 0.120` | 9.4% | 8.4% | 34.2% | 21.3% | 0.9% | 5/5 | **Graduation latched at `s29`** (`ev=56.0%`) |
+  | `s30–s34` | `0.118 → 0.075` | 13.1% | 11.9% | 40.4% | 13.4% | 1.3% | 5/5 | `s30: 29.7%` pass / `60.2%` ev; `s34: 54.7%` ev |
+  | `s35–s39` | `0.060 → 0.008` | 8.7% | 6.2% | 36.7% | 21.0% | 2.5% | 5/5 | `s39: 9.4%` pass, `41.4%` ev, `0.0%` unj, `bin=0.50` |
+- **80-Task Held-Out Evaluation (`40 id_test + 40 ood_test`, `max_turns=14`, `4k/2k`, Thinking ON, Local Docker, `HARNESS_ERRORS=0`):**
+  | Model | Overall Pass | Justified Pass | `id_test` / `ood_test` Pass | Multi-fault (`chain2`) | `ev_cov` (ID / OOD) | Fix Conversion (`pass \| ev==1.0`) | `guess` / `unj` | `empty_cmd` |
+  |---|---:|---:|---:|---:|---:|---:|---:|---:|
+  | Base `Qwen3-4B` | 2.50% (2/80) | 2.50% (2/80) | 2.5% / 2.5% | 0% | 38.1% (17.5% / 58.8%) | 7.1% (2/28) | 15.0% / 0.0% | 17.92% |
+  | EGPD v2 `s49` | 5.00% (4/80) | 5.00% (4/80) | 5.0% / 5.0% | 0% | **65.6%** (**48.8%** / 82.5%) | 8.7% (4/46) | **6.25%** / 0.0% | 5.60% |
+  | EGPD v2 `s84` | **6.25% (5/80)** | 5.00% (4/80) | 5.0% / **7.5%** | **5.0% (1/20)** | 56.7% (38.3% / 75.0%) | 10.5% (4/38) | 10.0% / 1.25% | 2.86% |
+  | EGPD v2 `s99` | 2.50% (2/80) | 2.50% (2/80) | 2.5% / 2.5% | 0% | 59.0% (34.2% / **83.8%**) | — | 8.75% / 0.0% | 5.68% |
+  | **EGPD v3 `s39`** | **6.25% (5/80)** | **6.25% (5/80)** | **7.5%** / 5.0% | 0% | 58.1% (38.8% / 77.5%) | **12.8% (5/39)** | 13.75% / **0.0%** | **1.89%** |
+- **Forensic Analysis of `egpd_v3_s39` Held-Out Results:**
+  - **All-time highs at half the training steps:** Ties overall pass (`6.25%`, 5/80) and sets **new all-time highs** on **justified pass (`6.25%`, 5/80)**, **`id_test` pass (`7.5%`, 3/40)**, **fix conversion (`12.8%`, 5/39)**, and **formatting stability (`empty_cmd = 1.89%`, `no_tag = 0.0%`, `t0_trunc = 0.0%`, `unj = 0.0%`)** — all before even entering a single pure-RL step (`lambda = 0.000` locks at `s41`). Strict superset of `Base` (5 solves across 4 stacks: `fastapi_016_pool_exhaustion`, `nginx_015_proxy_http_version`, `postgres_013_hba_reject_rule`, `caddy_012_upstream_host_unresolvable`, `caddy_007_tls_on_http_port`, all with `ev = 1.0`, `unj = False`, `guess = False`).
+  - **Primary remaining bottleneck (premature `DONE` prior to pure RL):** `34/75` failed tasks already reached **`ev_cov == 1.0`** (`12` `one`, `13` `indep2`, `7` `chain2`, `2` `chain3`), yet **`23/34` (68%) declared `DONE` early at avg `7.6` turns** (`46/75` total fails quit `<14` turns vs. `20` on `s84`). Resuming from `step_0039` (`START_STEP=40`) directly into the `s41–s69` pure-RL phase (`lambda = 0.000`, `eff_fallback_weight = 0.15`, `lr ≈ 7.7e-6 → 2.25e-6`) targets exactly this verification-before-`DONE` gap and the two `id_test` blind-spot stacks (`redis_worker`: `4.8%` ev; `node_express_proxy`: `21.4%` ev / `57.1%` guess).
 
 ---
 
@@ -1257,4 +1279,8 @@ Finished 40 steps of EGPD. Saved to results/tier0_egpd_40steps
 7. **Pre-Flight Code Audit & Decoupled Binary/Fallback GSPO Discovery for EGPD v3 (2026-12-24):**
    - **Hidden Binary-Gradient Dilution in EGPD v2:** In `trainer/train.py`, `active_gspo_count` summed both mixed binary groups and all-fail `evidence_fallback` groups, dividing every binary pass/fail trajectory's loss by the combined count. On a typical step with `1–2` passing tasks and `6–7` all-fail tasks, real task-solving gradients were diluted **4×–8×** while all-fail `ev_cov` fallback supplied **60–80%** of total GSPO gradient — even during the pure-RL tail (`s92–s99`), explaining why `s99` pushed OOD `ev_cov` to `83.75%` while `pass_rate` dropped (`6.25% → 2.50%`), and why `34/38` `ev_cov=1.0` tasks on `s84` still failed remediation (`21/34` hitting 14 turns).
    - **EGPD v3 Resolution (`23c7a5e`):** Decoupling normalization into `mean(binary) + eff_fb_weight * mean(fallback)` (with `eff_fb_weight: 0.30 → 0.15` in pure RL) gives real task-solving RL **full 1.0× undiluted gradient** whenever any group solves, while keeping a lightweight evidence-discipline anchor. Paired with `lambda_max_hold_frac = 0.48`, `min_lr_ratio = 0.15`, `unjustified_success_reward_scale = 0.5` (plus `opdvr_sign_gate` alignment), and `8×8` batching on an `80 GB` RAM Prime A100 spot sandbox (`--no-prefetch-sandboxes`, teacher freed at `λ = 0`), EGPD v3 removes every known algorithmic and systems bottleneck from v2.
+
+8. **EGPD v3 `s39` Mid-Run Held-Out Validation & Premature-`DONE` Conversion Headroom (2026-12-25):**
+   - **Validation of EGPD v3 changes:** Evaluating `egpd_v3_s39` (`lambda = 0.008`, right before entering pure RL at `s41`) already matched `s84`'s overall pass (`6.25%`, 5/80) in less than half the steps while setting new records on **justified pass (`6.25%` vs `5.00%`)**, **`id_test` pass (`7.5%` vs `5.0%`)**, **fix conversion (`pass | ev==1.0`: `12.8%` vs `10.5%` `s84` / `8.7%` `s49` / `7.1%` Base)**, and **`empty_cmd_rate` (`1.89%`)** with `0.0%` `unjustified_success`.
+   - **Why pure RL (`s40–s69`) is the high-leverage phase:** `34` failed held-out tasks already hit `ev_cov == 1.0`, and `23/34` quit early (`avg 7.6 turns`) imitating the teacher's stopping cadence without verifying the fix end-to-end. Running the planned pure-RL tail (`s40–s69` at `lambda = 0.000`, `lr = 7.7e-6 → 2.25e-6`, `eff_fallback_weight = 0.15`) directly penalizes premature `DONE` and is the cleanest lever to push pass rate into double digits and unlock multi-fault (`indep2`/`chain2`) solves.
 
