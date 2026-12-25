@@ -1210,6 +1210,9 @@ Finished 40 steps of EGPD. Saved to results/tier0_egpd_40steps
      - Disabled sandbox prefetching for local Docker (`--no-prefetch-sandboxes`) and bumped VM RAM to `80 GB` to eliminate Phase 4 RAM overlap; frees frozen `Qwen3-8B` teacher (`~16 GB` CPU RAM) automatically once permanently graduated to `lambda = 0.0`.
      - Switched HF checkpointing to a single atomic `api.create_commit(...)` (replacing 7 commits/checkpoint), added mid-rollout `SIGTERM` fast-flush + `except BaseException:` container cleanup, fixed stale `state_dir` on abort flush, persisted `psp_history` in `trainer_state.json`, and removed the 1-step lag on `rolling_bin_gspo`.
 - **5-Step Training Trajectory (`s00–s39`, 40 steps = 2,560 trajectories; binary RL active on 38/40 steps = 95%, including 26 consecutive steps `s14–s39`):**
+
+![EGPD v3 Training Dynamics](assets/egpd_v3_training_curve.png)
+
   | Steps | `lambda` | `pass_rate` | `justified_pass` | `ev_cov` | `guess_rate` | `unj` | `bin_gspo>0` | Notes |
   |---|---:|---:|---:|---:|---:|---:|---:|---|
   | `s00–s04` | `0.300 → 0.300` | 8.1% | 8.1% | 37.3% | 14.1% | 0.0% | 4/5 | Step 0 solved both easy & hard (`bin=0.25`) |
@@ -1221,6 +1224,11 @@ Finished 40 steps of EGPD. Saved to results/tier0_egpd_40steps
   | `s30–s34` | `0.118 → 0.075` | 13.1% | 11.9% | 40.4% | 13.4% | 1.3% | 5/5 | `s30: 29.7%` pass / `60.2%` ev; `s34: 54.7%` ev |
   | `s35–s39` | `0.060 → 0.008` | 8.7% | 6.2% | 36.7% | 21.0% | 2.5% | 5/5 | `s39: 9.4%` pass, `41.4%` ev, `0.0%` unj, `bin=0.50` |
 - **80-Task Held-Out Evaluation (`40 id_test + 40 ood_test`, `max_turns=14`, `4k/2k`, Thinking ON, Local Docker, `HARNESS_ERRORS=0`):**
+
+![OpsSmith-EG Checkpoint Frontier: Held-Out Pass Rate & Evidence Coverage vs. Training Steps](assets/egpd_checkpoint_frontier.png)
+
+![EGPD v3 Held-Out Evaluation](assets/egpd_v3_heldout_eval.png)
+
   | Model | Overall Pass | Justified Pass | `id_test` / `ood_test` Pass | Multi-fault (`chain2`) | `ev_cov` (ID / OOD) | Fix Conversion (`pass \| ev==1.0`) | `guess` / `unj` | `empty_cmd` |
   |---|---:|---:|---:|---:|---:|---:|---:|---:|
   | Base `Qwen3-4B` | 2.50% (2/80) | 2.50% (2/80) | 2.5% / 2.5% | 0% | 38.1% (17.5% / 58.8%) | 7.1% (2/28) | 15.0% / 0.0% | 17.92% |

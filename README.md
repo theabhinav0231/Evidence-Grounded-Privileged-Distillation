@@ -3,7 +3,8 @@
 Code, environment factory, evaluation harnesses, and full experimental report for **OpsSmith-EG** (a 300-task containerized multi-turn Linux/SRE RL benchmark with deterministic evidence graphs) and **EGPD** (**Evidence-Grounded Privileged Distillation**).
 
 - **Hugging Face Dataset (300 tasks, Parquet):** [`abhinav0231/opssmith-eg`](https://huggingface.co/datasets/abhinav0231/opssmith-eg)
-- **Hugging Face Pilot Model (`Qwen3-4B` LoRA, `step_0049`):** [`abhinav0231/opssmith-eg-qwen3-4b-egpd-v2`](https://huggingface.co/abhinav0231/opssmith-eg-qwen3-4b-egpd-v2)
+- **Latest Model — EGPD v3 (`Qwen3-4B` LoRA, `8×8`, `step_0039`):** [`abhinav0231/opssmith-eg-qwen3-4b-egpd-v3-8x8`](https://huggingface.co/abhinav0231/opssmith-eg-qwen3-4b-egpd-v3-8x8)
+- **Pilot Model — EGPD v2 (`Qwen3-4B` LoRA, `step_0049`):** [`abhinav0231/opssmith-eg-qwen3-4b-egpd-v2`](https://huggingface.co/abhinav0231/opssmith-eg-qwen3-4b-egpd-v2)
 - **Full Technical Report:** [`REPORT.md`](REPORT.md)
 - **Environment Build Guide:** [`environment/ENVIRONMENT.md`](environment/ENVIRONMENT.md)
 - **Append-Only Lab Notebook:** [`EXPERIMENT_LOG.md`](EXPERIMENT_LOG.md)
@@ -19,30 +20,36 @@ Training small language models (`4B`) on long-horizon, multi-turn container debu
 
 **EGPD** resolves both using **verifiable, container-grounded process supervision** (no neural judge):
 - **Evidence-Gated Privileged Distillation:** A frozen `Qwen/Qwen3-8B` teacher scores on-policy student rollouts with privileged context (`L1`/`L2`/`L3`) gated strictly by the diagnostic evidence the student has actually uncovered, masking distillation on premature-guess and invalid/truncated turns.
-- **Evidence-Fallback GSPO:** On all-fail rollout groups (`0/G` passes), GSPO falls back to verifiable `evidence_coverage` (keeping active batch utilization near 100%), then hands over to pure binary `pass_rate` as solves emerge and λ anneals to `0.0`.
+- **Decoupled Binary / Evidence-Fallback GSPO (EGPD v3):** Mixed pass/fail groups receive full `1.0×` undiluted binary RL gradients, while all-fail groups fall back to verifiable `evidence_coverage` (`eff_fb_weight: 0.30 → 0.15` in pure RL) alongside a 3-phase strictly monotonic λ graduation schedule (`λ → 0.000` locked permanently).
 
 ---
 
-## Headline Results (50-Step Single-GPU Pilot, `step_0049`)
+## Latest Results: Checkpoint Frontier & EGPD v3 (`step_0039`, Pre-Pure-RL)
 
-![EGPD v2 vs. EGPD v1 Training Dynamics](assets/egpd_v2_training_dynamics.png)
+### 1. OpsSmith-EG Held-Out Checkpoint Frontier (`n = 80`: `40 id_test` + `40 ood_test` unseen `caddy_sqlite`)
 
-*Figure 1: Training dynamics of EGPD v2 (Steps 0–49) vs. EGPD v1 (both using a `Qwen3-4B` LoRA student and the same frozen `Qwen3-8B` privileged teacher). **(a)** Evidence coverage climbs above 50–60% in v2 vs. roughly 20% in v1. **(b)** Pass rate rises even as adaptive λ anneals from `0.30 → 0.00`. **(c)** Evidence-fallback GSPO keeps active batch utilization near 100% while binary GSPO grows. **(d)** `<think>` length compresses naturally (`450 → 170 tok/turn`) with `0.0%` Turn-0 truncation.*
+![OpsSmith-EG Checkpoint Frontier: Held-Out Pass Rate & Evidence Coverage vs. Training Steps](assets/egpd_checkpoint_frontier.png)
 
-### 1. OpsSmith-EG Held-Out (`n = 80`: `40 id_test` + `40 ood_test` unseen `caddy_sqlite`)
+*Figure 1: Held-out **Justified Pass Rate** and **Evidence Coverage (`ev_cov`)** vs. training steps across all 6 evaluated checkpoints (`n = 80`, exact-parity local Docker, `max_turns=14`, `4k/2k`, Thinking ON). **EGPD v3 `s39`** sets a new sample-efficiency frontier — achieving `6.25%` justified pass (`5/80`, `7.5%` `id_test`) and `58.1%` `ev_cov` (`77.5%` OOD) in less than half the steps of `v2 s84`, before even entering pure RL at Step 41.*
 
-![OpsSmith-EG Held-Out Evaluation](assets/egpd_v2_heldout_eval.png)
+![EGPD v3 80-Task Held-Out Evaluation](assets/egpd_v3_heldout_eval.png)
 
-| Metric | Base `Qwen/Qwen3-4B` | **EGPD v2 (`step_0049`)** | Delta |
-| :--- | ---: | ---: | ---: |
-| **Overall `pass_rate` (`n = 80`)** | `2.50%` (`2/80`) | **`5.00%` (`4/80`)** | **2.0× (+2.50 pp)** |
-| `id_test` / `ood_test` `pass_rate` (`n = 40` each) | `2.50%` / `2.50%` | **`5.00%` / `5.00%`** | **2.0× ID & OOD** |
-| **Overall Evidence Coverage (`ev_cov`)** | `38.12%` | **`65.62%`** | **+27.50 pp** |
-| `id_test` / `ood_test` `ev_cov` | `17.50%` / `58.75%` | **`48.75%` / `82.50%`** | **+31.25 / +23.75 pp** |
-| **Premature Guess Rate (`guess_rate`)** | `15.00%` | **`6.25%`** | **2.4× lower** |
-| **Unjustified Success** | `0.00%` | **`0.00%`** | Zero reward hacking |
+| Model | Overall Pass | Justified Pass | `id_test` / `ood_test` Pass | Multi-fault (`chain2`) | `ev_cov` (ID / OOD) | Fix Conversion (`pass \| ev=1.0`) | `guess` / `unj` | `empty_cmd` |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Base `Qwen/Qwen3-4B` | `2.50%` (`2/80`) | `2.50%` (`2/80`) | `2.5%` / `2.5%` | `0%` | `38.1%` (`17.5%` / `58.8%`) | `7.1%` (`2/28`) | `15.0%` / `0.0%` | `17.92%` |
+| EGPD v2 (`step_0044`) | `5.00%` (`4/80`) | `3.75%` (`3/80`) | `5.0%` / `5.0%` | `0%` | `63.3%` (**`49.2%`** / `77.5%`) | `8.7%` (`4/46`) | `7.50%` / `1.25%` | `5.17%` |
+| EGPD v2 (`step_0049`) | `5.00%` (`4/80`) | `5.00%` (`4/80`) | `5.0%` / `5.0%` | `0%` | **`65.6%`** (`48.8%` / `82.5%`) | `8.7%` (`4/46`) | **`6.25%`** / `0.0%` | `5.60%` |
+| EGPD v2 (`step_0084`) | **`6.25%` (`5/80`)** | `5.00%` (`4/80`) | `5.0%` / **`7.5%`** | **`5.0%` (`1/20`)** | `56.7%` (`38.3%` / `75.0%`) | `10.5%` (`4/38`) | `10.0%` / `1.25%` | `2.86%` |
+| EGPD v2 (`step_0099`) | `2.50%` (`2/80`) | `2.50%` (`2/80`) | `2.5%` / `2.5%` | `0%` | `59.0%` (`34.2%` / **`83.8%`**) | — | `8.75%` / `0.0%` | `5.68%` |
+| **EGPD v3 (`step_0039`)** | **`6.25%` (`5/80`)** | **`6.25%` (`5/80`)** | **`7.5%`** / `5.0%` | `0%` | `58.1%` (`38.8%` / `77.5%`) | **`12.8%` (`5/39`)** | `13.75%` / **`0.0%`** | **`1.89%`** |
 
-### 2. External Public Benchmarks (`InterCode-Bash`, `AgentBench-OS`, `google/IFEval`)
+### 2. EGPD v3 Training Dynamics (`8×8` Batch, Steps `0 → 39`)
+
+![EGPD v3 Training Dynamics](assets/egpd_v3_training_curve.png)
+
+*Figure 2: EGPD v3 (`8×8 = 64` trajectories/step, `2,560` rollouts across `s00–s39`, W&B `q8fw3546`). **(a)** Training `evidence_coverage` and `justified_pass` rise cleanly through cold-start, cosine decay, and post-graduation glide (latching permanently at `s29`). **(b)** Binary RL fires on **38/40 steps (95%)** while monotonic `λ(s)` glides smoothly to `0.008` at `s39` (`λ = 0.000` locked at `s41`).*
+
+### 3. External Public Benchmarks (`InterCode-Bash`, `AgentBench-OS`, `google/IFEval` — `step_0049`)
 
 ![External Public Benchmark Transfer](assets/egpd_v2_external_benchmarks.png)
 
@@ -61,7 +68,7 @@ Training small language models (`4B`) on long-horizon, multi-turn container debu
 
 ```text
 ├── README.md                    # Project overview & quickstart
-├── REPORT.md                    # Complete technical report (EGPD v1 -> v2 -> Stage-2 -> External -> Compute)
+├── REPORT.md                    # Complete technical report (EGPD v1 -> v2 -> Stage-2 -> v3 -> External)
 ├── EXPERIMENT_LOG.md            # Append-only lab notebook with all verified runs & telemetry
 ├── pyproject.toml               # Editable package config (maps trainer, evidence_env, generator)
 ├── assets/                      # Publication-grade training & evaluation figures
@@ -76,9 +83,9 @@ Training small language models (`4B`) on long-horizon, multi-turn container debu
 │   ├── materialize.py           # Downloads & unpacks tasks from HF (abhinav0231/opssmith-eg)
 │   ├── splits.json              # Official 220 train / 40 id_test / 40 ood_test splits
 │   └── MANIFEST.json            # Full 300-task metadata manifest
-├── trainer/                     # EGPD v2 training engine (GSPO, OPDVR, SDAR, DAPO, privileged teacher, sandboxes)
-├── scripts/                     # Training runners (Colab/Modal) & evaluation harnesses (OpsSmith-EG, InterCode, AgentBench)
-└── tests/                       # Unit tests for evidence tracker & trainer losses
+├── trainer/                     # EGPD v3 training engine (decoupled GSPO, OPDVR, SDAR, DAPO, monotonic λ)
+├── scripts/                     # Training runners (Prime/Colab/Modal) & evaluation harnesses
+└── tests/                       # Unit tests for evidence tracker & trainer losses (26 passing)
 ```
 
 ---
@@ -104,14 +111,15 @@ python environment/generator/generate_tasks.py --all --seed 42 --out-dir ./tasks
 ### 3. Evaluate a Model Locally with Docker
 ```bash
 python scripts/eval_splits.py \
-  --tasks-root ./tasks_300 \
-  --splits-json environment/splits.json \
+  --tasks-dir ./tasks_300 \
+  --splits-file environment/splits.json \
   --splits id_test ood_test \
-  --model egpd_v2_s49 \
+  --model egpd_v3_s39 \
   --api-base http://127.0.0.1:8000/v1 \
   --max-turns 14 \
   --sandbox docker \
-  --workers 8
+  --workers 16 \
+  --out-dir ./results/eval_egpd_v3_s39
 ```
 
 ---

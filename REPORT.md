@@ -2,7 +2,8 @@
 
 **Author:** Abhinav  
 **Dataset:** [`abhinav0231/opssmith-eg`](https://huggingface.co/datasets/abhinav0231/opssmith-eg) (300 containerized tasks: `220 train` / `40 id_test` / `40 ood_test`)  
-**Pilot Model:** [`abhinav0231/opssmith-eg-qwen3-4b-egpd-v2`](https://huggingface.co/abhinav0231/opssmith-eg-qwen3-4b-egpd-v2) (`Qwen/Qwen3-4B` LoRA `r=16`, `step_0049`)
+**Latest Model (EGPD v3, `step_0039`):** [`abhinav0231/opssmith-eg-qwen3-4b-egpd-v3-8x8`](https://huggingface.co/abhinav0231/opssmith-eg-qwen3-4b-egpd-v3-8x8) (`Qwen/Qwen3-4B` LoRA `r=16`, `8×8` batch, pre-pure-RL)  
+**Pilot Model (EGPD v2, `step_0049`):** [`abhinav0231/opssmith-eg-qwen3-4b-egpd-v2`](https://huggingface.co/abhinav0231/opssmith-eg-qwen3-4b-egpd-v2) (`Qwen/Qwen3-4B` LoRA `r=16`, `step_0049`)
 
 ---
 
@@ -22,6 +23,8 @@ After iterating from **EGPD v1** (diagnosing self-distillation thinking collapse
 - **2.4× lower premature guessing (`15.00% → 6.25%`)** with **0.00% `unjustified_success`** (zero reward hacking).
 - **Emergent reasoning compression (`~450 → ~170 tok/turn`)** without any length penalty, `0.00%` Turn-0 truncation, and `5.60%` empty-command rate (down ~8× from v1).
 - **Zero catastrophic forgetting + positive inspection transfer** on 160 unseen external tasks (**InterCode-Bash** `n=80`: `35.0%` vs `35.0%` exact pass, `+0.0181` continuous reward, `-1.51 pp` bash errors; **AgentBench-OS** `n=80`: `+11.11 pp` on QA/Inspection, `+6.2 pp` multi-turn inspection).
+
+Building on EGPD v2's monotonic-schedule and gradient-dilution findings, **EGPD v3 (`8×8` batch, decoupled binary/fallback GSPO, 3-phase monotonic λ graduation)** reached **all-time highs by Step 39 (`step_0039`, before even entering pure RL at Step 41)**: **6.25% justified held-out pass rate (`5/80`, 2.5× Base)**, **7.50% `id_test` pass rate (`3/40`, 3.0× Base)**, **12.8% fix conversion (`pass | ev=1.0`, up from 7.1% Base)**, **0.00% `unjustified_success`**, and **1.89% `empty_cmd_rate`** (all-time low).
 
 ---
 
@@ -158,6 +161,35 @@ I attempted a 50-step Stage-2 continuation from `step_0049` with higher LR (`1e-
 - **Outcome (stopped early at Step 20):** Although Steps `0–4` opened strongly (`13.1%` pass, `26.2%` easy pass, `57.7%` `ev_cov`), over Steps `10–20` `distill_loss` fell (`0.0394 → 0.0341`) *while* `ev_cov` eroded (`57.7% → 21.9%`) and `guess_rate` surged (`1.2% → 40.6%`).
 - **Takeaway:** Once a policy has already learned strong diagnostic habits (`ev_cov = 65.6%`), re-injecting strong privileged-teacher action distillation while weakening evidence-fallback RL causes the student to unlearn inspection and mimic direct-fix shortcuts. Stage-2 continuation from `step_0049` must keep `lambda ≈ 0.0–0.03`, `fallback_gspo_scale=0.50`, `action/think = 2.0/0.7`, and low LR (`3e-6–5e-6`).
 
+### 4.5 EGPD v3 — Clean `8×8` Run with Decoupled Binary/Fallback GSPO (`s00 → s39`, Prime Intellect Spot A100-80GB)
+
+Auditing EGPD v2 (`s49` → `s84` → `s99`) uncovered two structural bottlenecks: (1) discontinuous `lambda_floor = 0.15` bounce-backs shocked warmed-up Adam `v_t`, and (2) pooling mixed binary groups with all-fail `evidence_fallback` groups into a single `active_gspo_count` denominator diluted real task-solving RL gradients **4×–8×**.
+
+**EGPD v3** (`abhinav0231/opssmith-eg-qwen3-4b-egpd-v3-8x8`, W&B `q8fw3546`) resolves both with:
+- **Decoupled binary vs. fallback GSPO normalization** (`mean(binary) + eff_fb_weight * mean(fallback)`, `eff_fb_weight: 0.30 → 0.15` in pure RL) so mixed pass/fail groups receive full `1.0×` undiluted policy gradient.
+- **3-phase monotonic λ schedule** (`0.30 → 0.12` decay → permanent graduation latch at `s29` → smooth cosine glide to `0.000` locked forever at `s41`, strictly enforcing $\lambda_t \le \lambda_{t-1}$).
+- **`8×8` batch size (`64` trajectories/step)** on a single A100-80GB (`80 GB` RAM, local Docker, atomic single-commit HF checkpointing with `optimizer.pt` + `trainer_state.json`) and `unjustified_reward_scale = 0.5` aligned with `opdvr_sign_gate`.
+
+![EGPD v3 Training Dynamics](assets/egpd_v3_training_curve.png)
+
+*Figure 4: EGPD v3 (`8×8` batch, `2,560` trajectories across Steps 0–39) training dynamics. **(a)** Training `evidence_coverage` and `justified_pass` rise cleanly across Phase 1 (cold-start), Phase 2 (cosine decay), and Phase 3 (post-graduation glide after latching at `s29`, peaking at `60.2%` `ev_cov` / `29.7%` pass at `s30`), with a tiny `1.4%` mean unjustified gap. **(b)** Binary RL fires on **38/40 steps (95%)** — including 26 consecutive steps (`s14–s39`) — while monotonic `λ(s)` glides smoothly to `0.008` at `s39` (`0.000` locked at `s41`).*
+
+![OpsSmith-EG Checkpoint Frontier: Held-Out Pass Rate & Evidence Coverage vs. Training Steps](assets/egpd_checkpoint_frontier.png)
+
+*Figure 5: Checkpoint frontier across all 6 evaluated checkpoints (`Base s0`, `v2 s44/s49/s84/s99`, and `v3 s39`) plotting exact-parity 80-task held-out **Justified Pass Rate** and **Evidence Coverage (`ev_cov`)** against training steps. Upper-left = stronger performance with fewer training steps: **EGPD v3 `s39`** establishes a new sample-efficiency frontier (`6.25%` justified pass, `7.5%` `id_test`, `58.1%` `ev_cov` / `77.5%` OOD) in less than half the steps of `v2 s84`.*
+
+![EGPD v3 80-Task Held-Out Evaluation](assets/egpd_v3_heldout_eval.png)
+
+*Figure 6: Detailed held-out comparison and failure diagnosis on `n = 80`. **(a)** By Step 39 — before entering a single pure-RL step — EGPD v3 sets all-time highs on Justified Pass (`6.25%`), `id_test` Pass (`7.50%`), Fix Conversion (`12.8%`), and formatting stability (`1.89%` empty commands). **(b)** Outcome breakdown of the 80 tasks reveals 34 fully-diagnosed near-misses (`ev_cov = 1.0`), of which 23 declared `DONE` early (avg `7.6` turns) — the exact target pool for the `s40–s69` pure-RL phase.*
+
+| Model | Overall Pass | Justified Pass | `id_test` / `ood_test` Pass | Multi-fault (`chain2`) | `ev_cov` (ID / OOD) | Fix Conversion (`pass \| ev=1.0`) | `guess` / `unj` | `empty_cmd` |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Base `Qwen/Qwen3-4B` | `2.50%` (`2/80`) | `2.50%` (`2/80`) | `2.5%` / `2.5%` | `0%` | `38.1%` (`17.5%` / `58.8%`) | `7.1%` (`2/28`) | `15.0%` / `0.0%` | `17.92%` |
+| EGPD v2 `s49` | `5.00%` (`4/80`) | `5.00%` (`4/80`) | `5.0%` / `5.0%` | `0%` | **`65.6%`** (**`48.8%`** / `82.5%`) | `8.7%` (`4/46`) | **`6.25%`** / `0.0%` | `5.60%` |
+| EGPD v2 `s84` | **`6.25%` (`5/80`)** | `5.00%` (`4/80`) | `5.0%` / **`7.5%`** | **`5.0%` (`1/20`)** | `56.7%` (`38.3%` / `75.0%`) | `10.5%` (`4/38`) | `10.0%` / `1.25%` | `2.86%` |
+| EGPD v2 `s99` | `2.50%` (`2/80`) | `2.50%` (`2/80`) | `2.5%` / `2.5%` | `0%` | `59.0%` (`34.2%` / **`83.8%`**) | — | `8.75%` / `0.0%` | `5.68%` |
+| **EGPD v3 `s39`** | **`6.25%` (`5/80`)** | **`6.25%` (`5/80`)** | **`7.5%`** / `5.0%` | `0%` | `58.1%` (`38.8%` / `77.5%`) | **`12.8%` (`5/39`)** | `13.75%` / **`0.0%`** | **`1.89%`** |
+
 ---
 
 ## 5. External Public Benchmark Generalization (`n=160`)
@@ -206,5 +238,5 @@ Single-GPU multi-turn RL over live containers exposed several concrete infrastru
 
 This report documents a **50-step single-GPU pilot**. Two compute-gated experiments remain to complete the full scientific study:
 
-1. **Compute-matched baselines on `OpsSmith-EG` (`tasks_300`):** Run `GSPO-only` and `OPSD-only` under the exact same 220-task train / 80-task eval protocol to formally establish `EGPD > GSPO` and `EGPD > OPSD`.
-2. **Longer Stage-2 RL + Stronger Privileged Teacher:** Continue cleanly from `step_0049` (`100–150` steps, `lambda ≈ 0.0–0.03`, `fallback_gspo_scale=0.50`, low LR `3e-6–5e-6`) and test `Qwen3-14B/32B` teachers to convert high diagnostic evidence coverage (`65.6%` / `82.5%` OOD) into high end-to-end remediation pass rates.
+1. **Complete the EGPD v3 pure-RL tail (`s40 → s69`):** Resume seamlessly from `step_0039` (`optimizer.pt` + `trainer_state.json` on Hugging Face) into the `λ = 0.000` pure-RL phase (`lr = 7.7e-6 → 2.25e-6`, `eff_fallback_weight = 0.15`) to convert the 34 already-diagnosed (`ev_cov = 1.0`) near-misses into verified multi-fault solves.
+2. **Compute-matched baselines on `OpsSmith-EG` (`tasks_300`):** Run `GSPO-only` (`λ = 0`) and `OPSD-only` under the exact same `8×8` 220-task train / 80-task eval protocol to formally establish `EGPD > GSPO` and `EGPD > OPSD`.
